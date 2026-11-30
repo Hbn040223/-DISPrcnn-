@@ -44,6 +44,10 @@ class LeftOnlyDetections:
     distance_m: torch.Tensor
 
 
+NEAR10_DEDUP_MODES = ("range-dedup", "range-dedup-foreground")
+NEAR10_MODES = ("baseline", "range", *NEAR10_DEDUP_MODES)
+
+
 @dataclass(frozen=True)
 class Near10Policy:
     mode: str
@@ -53,7 +57,7 @@ class Near10Policy:
     review_box_iou: float | None = None
 
     def __post_init__(self):
-        if self.mode not in ("baseline", "range", "range-dedup"):
+        if self.mode not in NEAR10_MODES:
             raise ValueError("invalid 10 m policy")
         if not 10 <= self.prefilter_m < math.inf or not 0 < self.mask_iou <= 1:
             raise ValueError("invalid 10 m prefilter distance or Mask IoU")
@@ -119,16 +123,31 @@ def near10_conflicts(pairs, disparity, policy):
     return priority & eligible & car[:, None] & car
 
 
-def near10_keep(pairs, conflicts, masks, policy):
+def near10_keep(pairs, conflicts, masks, policy, *, trace=None):
     flat = masks.flatten(1).float()
     area = flat.sum(1)
     intersection = flat @ flat.T
     iou = intersection / (area[:, None] + area - intersection).clamp_min(1)
-    conflicts = (conflicts & (iou >= policy.mask_iou)).cpu().numpy()
-    order = np.lexsort((pairs.indices.cpu().numpy(), -pairs.scores.detach().cpu().numpy()))
+    ids = pairs.indices.cpu().numpy()
+    scores = pairs.scores.detach().float().cpu().numpy()
+    confirmed = conflicts & (iou >= policy.mask_iou)
+    if policy.mode == "range-dedup-foreground":
+        geom = conflicts | conflicts.T
+        left = pairs.boxes6[:, :4].float()
+        confirmed = geom & ((iou >= policy.mask_iou) | ((_iou(left, left) >= .35) & (iou >= .45)))
+        priority = (area * pairs.scores.float().clamp_min(0).sqrt()).detach().cpu().numpy()
+        order = np.lexsort((ids, -scores, -priority))
+    else:
+        order = np.lexsort((ids, -scores))
+    conflicts = confirmed.cpu().numpy()
+    mask_iou = iou.cpu().numpy() if trace is not None else None
     blocked = np.zeros(len(order), dtype=bool)
     for index in order:
         if not blocked[index]:
+            if trace is not None:
+                trace.extend({"kept_id": int(ids[index]), "removed_id": int(ids[j]),
+                              "mask_iou": float(mask_iou[index, j])}
+                             for j in np.flatnonzero(conflicts[index] & ~blocked))
             blocked |= conflicts[index]
     return pairs.indices.new_tensor(np.flatnonzero(~blocked))
 

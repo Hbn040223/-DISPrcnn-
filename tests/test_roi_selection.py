@@ -70,6 +70,28 @@ class Near10Test(unittest.TestCase):
         separate = self.pairs([[100, 10, 200, 50, 0, 25], [100, 10, 200, 50, 50, 75]])
         self.assertFalse(near10_conflicts(separate, torch.tensor([137.5, 87.5]), review).any())
 
+    def test_foreground_policy_preserves_direct_conflicts_and_stable_ids(self):
+        from lightbackbone_stereo_yolo.roi_selection import Near10Policy, near10_conflicts, near10_keep
+        pairs = self.pairs([[100, 10, 200, 50, 40, 140]] * 3)
+        policy = Near10Policy("range-dedup-foreground", 1)
+        graph = near10_conflicts(pairs, torch.full((3,), 60.), policy)
+        masks = torch.tensor([[1, 1, 1, 0, 0, 0], [0, 1, 1, 1, 0, 0],
+                              [0, 0, 1, 1, 1, 0]], dtype=torch.bool).reshape(3, 1, 6)
+        self.assertEqual(pairs.indices[near10_keep(pairs, graph, masks, policy)].tolist(), [101, 103])
+
+    def test_foreground_policy_keeps_more_complete_mask(self):
+        from lightbackbone_stereo_yolo.roi_selection import Near10Policy, near10_conflicts, near10_keep, subset_pairs
+        pairs = self.pairs([[100, 10, 200, 50, 40, 140]] * 4)
+        policy = Near10Policy("range-dedup-foreground", 1)
+        masks = torch.tensor([[1, 1, 1, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 0, 0],
+                              [0, 0, 0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0]],
+                             dtype=torch.bool).reshape(4, 1, 8)
+        for order in (torch.arange(4), torch.tensor([3, 2, 0, 1])):
+            selected = subset_pairs(pairs, order)
+            graph = near10_conflicts(selected, torch.full((4,), 60.), policy)
+            kept = near10_keep(selected, graph, masks[order], policy)
+            self.assertEqual(sorted(selected.indices[kept].tolist()), [102, 103, 104])
+
     def test_measured_ten_meter_boundary_and_unknown(self):
         from lightbackbone_stereo_yolo.roi_selection import near10_measure
         disparity = torch.tensor([[[40., 40.]], [[39., 39.]], [[38., 38.]], [[40., 40.]]])

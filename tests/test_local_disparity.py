@@ -74,6 +74,34 @@ class LocalDisparityContractTest(unittest.TestCase):
         torch.testing.assert_close(plain.crop.h_crop, dedup.crop.h_crop)
         torch.testing.assert_close(plain.mask_logits, dedup.mask_logits)
 
+    def test_foreground_selection_runs_idisp_for_one_of_two_duplicates(self):
+        from types import SimpleNamespace
+        from lightbackbone_stereo_yolo.detection import PairDetections
+        from lightbackbone_stereo_yolo.model import StereoLocalInstanceHead
+        from lightbackbone_stereo_yolo.roi_selection import Near10Policy, near10_conflicts
+
+        p2 = torch.rand(1, 8, 25, 40)
+        pyramid = SimpleNamespace(p2_left=p2, p2_right=p2, p3_left=p2[..., ::2, ::2],
+                                  p4_left=p2[..., ::4, ::4])
+        pairs = PairDetections(torch.tensor([[28., 20., 80., 50., 20., 72.]]).repeat(2, 1),
+                               torch.tensor([.9, .8]), torch.tensor([17, 18]), torch.zeros(2, dtype=torch.long))
+        head = StereoLocalInstanceHead(8, 16, roi_sampling="fixed_56").eval()
+        policy = Near10Policy("range-dedup-foreground", 0)
+        mask_counts, idisp_counts, events = [], [], []
+        mask_hook = head.mask.register_forward_hook(
+            lambda module, args, result: mask_counts.append(len(args[0])) or torch.ones_like(result))
+        idisp_hook = head.idisp.register_forward_pre_hook(lambda module, args: idisp_counts.append(len(args[0])))
+        with torch.inference_mode():
+            result, disparity = head.forward_near10(pyramid, pairs, (100, 160),
+                near10_conflicts(pairs, torch.full((2,), 8.), policy), policy, .5, suppression_trace=events)
+        mask_hook.remove()
+        idisp_hook.remove()
+        self.assertEqual(mask_counts, [2])
+        self.assertEqual(idisp_counts, [1])
+        self.assertEqual(result.indices.tolist(), [17])
+        self.assertEqual(len(disparity.disparity), 1)
+        self.assertEqual([(event["kept_id"], event["removed_id"]) for event in events], [(17, 18)])
+
     def test_fixed_grid_mask_shortcut_and_forced_fp32(self):
         head = RegularizedIDispHead(4, 1, 4).eval()
         meta = make_pair_crop_windows(torch.tensor([[8., 8., 24., 24., 6., 22.]]), 64, 64, 0,

@@ -16,7 +16,7 @@ import torch
 from diagnose_pred_roi import _rectified_calibration
 from edge_run_evidence import digest, source_info
 from evaluate_paired_nms import validation_dataset, write_json
-from infer import ROOT, add_idisp_cost_argument, add_right_roi_argument, load_published_model, parse_score_threshold
+from infer import NEAR10_MODES, ROOT, add_idisp_cost_argument, add_right_roi_argument, load_published_model, parse_score_threshold
 from lightbackbone_stereo_yolo.stereo_input import prepare_rectified_images
 
 
@@ -274,7 +274,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     add_input_arguments(parser)
     add_runtime_arguments(parser)
-    parser.add_argument("--near10-policy", choices=("baseline", "range", "range-dedup"), default="baseline")
+    parser.add_argument("--near10-policy", choices=NEAR10_MODES, default="baseline")
     parser.add_argument("--duration-s", type=float, default=120.)
     parser.add_argument("--rate-fps", type=float)
     parser.add_argument("--profile", action="store_true", help="run a separate instrumented pass over the input set")
@@ -322,6 +322,7 @@ def main():
                                         "cuda_ms": device_time / 1000, "calls": event.count}
             profile_rows.append({"frame_id": frame_id, "spans": spans,
                                  "stage_timings": stage_timings,
+                                 "near10_select_ms": spans.get("stereo.near10_select", {}).get("cpu_ms", 0.),
                                  "idisp_cuda_elapsed_ms": stage_timings["stages"].get("idisp", {}).get("cuda_stream_ms", 0.)
                                  if device.type == "cuda" else None})
         report["profile_rows"] = profile_rows

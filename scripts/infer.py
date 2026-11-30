@@ -21,7 +21,7 @@ from lightbackbone_stereo_yolo.lightstereo_encoder import (
 )
 from lightbackbone_stereo_yolo.mask import mask_logit_cutoff
 from lightbackbone_stereo_yolo.local_disparity import IDISP_COST_BACKENDS
-from lightbackbone_stereo_yolo.roi_selection import Near10Policy, RoiPairSelection
+from lightbackbone_stereo_yolo.roi_selection import NEAR10_DEDUP_MODES, NEAR10_MODES, Near10Policy, RoiPairSelection
 from lightbackbone_stereo_yolo.model import StereoLocalInstanceHead, StereoYoloLocalModel
 from lightbackbone_stereo_yolo.stereo_yolo26 import StereoYOLO26PanHead
 from lightbackbone_stereo_yolo.stereo_input import StereoInputGeometry, load_rectified_pair
@@ -74,12 +74,12 @@ def load_published_model(weights, openstereo_source, device, *, score=.40, topk=
         idisp_cost_backend=idisp_cost_backend,
     )
     if recenter_left_edge and (config["roi_sampling"] != "fixed_56" or
-                              near10_mode == "range-dedup" or roi_max_distance is not None):
+                              near10_mode in NEAR10_DEDUP_MODES or roi_max_distance is not None):
         raise ValueError("left-edge recentering requires fixed_56 and ordinary instance dispatch")
     if right_roi_mode not in ("off", "start", "coarse"):
         raise ValueError(f"unsupported right RoI mode: {right_roi_mode}")
     if right_roi_mode != "off" and (recenter_left_edge or config["roi_sampling"] != "fixed_56"
-                                    or near10_mode not in ("range", "range-dedup")):
+                                    or near10_mode not in ("range", *NEAR10_DEDUP_MODES)):
         raise ValueError("experimental right RoI matching requires fixed_56 and a calibrated range policy")
     instance.recenter_left_edge = recenter_left_edge
     instance.right_roi_mode = right_roi_mode
@@ -133,7 +133,7 @@ def main() -> None:
     parser.add_argument("--containment-threshold", type=float, default=.90)
     parser.add_argument("--mask-threshold", type=float, help="override the probability cutoff in the unfurled Mask logit space")
     parser.add_argument("--roi-max-distance", type=float, help="opt in to experimental near-Car foreground selection")
-    parser.add_argument("--near10-policy", choices=("baseline", "range", "range-dedup"),
+    parser.add_argument("--near10-policy", choices=NEAR10_MODES,
                         help="baseline measures 10 m without prefiltering")
     parser.add_argument("--near10-prefilter-m", type=float, default=15.)
     parser.add_argument("--near10-mask-iou", type=float, default=.60)

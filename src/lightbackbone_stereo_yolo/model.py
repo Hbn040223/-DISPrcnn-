@@ -11,7 +11,7 @@ from .roi import ROI_SAMPLING_MODES, CropMetadata, LeftRoIAlign, StereoRoIAlign,
 from .roi import recenter_right_roi, coarse_right_roi_disparity
 from .local_aggregation import AttentionPyramid
 from .roi_selection import LeftOnlyDetections, RoiPairSelection, select_roi_pairs, subset_pairs, subset_crop, project_foreground, keep_foreground_pairs, _iou
-from .roi_selection import Near10Policy, near10_conflicts, near10_geometry, near10_keep, near10_measure
+from .roi_selection import NEAR10_DEDUP_MODES, Near10Policy, near10_conflicts, near10_geometry, near10_keep, near10_measure
 from .geometry import generate_point_locations, point_levels
 from .detection import (
     ContainmentEvent, PairDetections, StereoYoloHead, decode_anchorfree_predictions, decode_dense_predictions,
@@ -135,7 +135,6 @@ class StereoLocalInstanceHead(nn.Module):
         pairs = subset_pairs(pairs, keep)
         crop = subset_crop(crop, keep)
         crop = self._adjust_right_crop(pyramid, pairs.boxes6, crop, hw, 16., calibration)
-        left, spatial = left[keep], spatial[keep]
         count = len(keep)
         right, _ = sample_roi_feature(pyramid.p2_right.expand(count,-1,-1,-1), crop.c_r, crop, 4)
         p3, _ = self.p3_roi(pyramid.p3_left.expand(count,-1,-1,-1), crop)
@@ -151,7 +150,7 @@ class StereoLocalInstanceHead(nn.Module):
         return disparity, crop
 
     def forward_near10(self, pyramid, pairs, image_hw, conflicts, policy, mask_threshold, *,
-                       fit_vertical_extent=False, calibration=None):
+                       fit_vertical_extent=False, calibration=None, suppression_trace=None):
         """Compute early Masks only for candidates eligible for Car suppression."""
         suspects = torch.where(conflicts.any(0) | conflicts.any(1))[0]
         with record_function("stereo.roi_sample"):
@@ -165,8 +164,9 @@ class StereoLocalInstanceHead(nn.Module):
             early = self.mask(left[suspects])
             masks = project_foreground(early, mask_validity[suspects], subset_crop(crop, suspects),
                                        image_hw, mask_threshold)
-        with record_function("stereo.near10_dedup"):
-            early_keep = near10_keep(suspect_pairs, conflicts[suspects][:, suspects], masks, policy)
+        with record_function("stereo.near10_select"):
+            early_keep = near10_keep(suspect_pairs, conflicts[suspects][:, suspects], masks, policy,
+                                     trace=suppression_trace)
         selected = torch.ones_like(pairs.indices, dtype=torch.bool)
         selected[suspects] = False
         late = torch.where(selected)[0]
@@ -177,10 +177,12 @@ class StereoLocalInstanceHead(nn.Module):
         if len(late):
             with record_function("stereo.mask"):
                 logits[torch.searchsorted(keep, late)] = self.mask(left[late])
-        crop = subset_crop(crop, keep)
-        pairs = subset_pairs(pairs, keep)
+        with record_function("stereo.near10_select"):
+            crop = subset_crop(crop, keep)
+            pairs = subset_pairs(pairs, keep)
+            left, spatial = left[keep], spatial[keep]
+            mask_validity = mask_validity[keep]
         crop = self._adjust_right_crop(pyramid, pairs.boxes6, crop, image_hw, 16., calibration)
-        left, spatial = left[keep], spatial[keep]
         count = len(keep)
         with record_function("stereo.roi_sample"):
             right, _ = sample_roi_feature(pyramid.p2_right.expand(count, -1, -1, -1),
@@ -189,7 +191,7 @@ class StereoLocalInstanceHead(nn.Module):
             p4, _ = self.p4_roi(pyramid.p4_left.expand(count, -1, -1, -1), crop)
         disparity = self._match_rois(left, right, p3, p4, crop, spatial, image_hw[1])
         return pairs, InstanceDisparityOutput(
-            logits, mask_validity[keep], disparity.absolute, disparity.valid, disparity.peak, disparity.entropy, crop)
+            logits, mask_validity, disparity.absolute, disparity.valid, disparity.peak, disparity.entropy, crop)
 
     def forward(
         self, pyramid: object, boxes6: Tensor, image_height: int, image_width: int, margin: float = 16., *,
@@ -285,7 +287,7 @@ class StereoYoloLocalModel(nn.Module):
             if (roi_selection is not None or containment_threshold is not None or crop_top_px
                     or detector_variant != "stereo_yolo26_pan" or apply_paired_nms is not True):
                 raise ValueError("10 m policy requires full-frame PAN and explicit ordinary paired NMS")
-            if near10_policy.mode == "range-dedup" and near10_policy.car_class not in foreground_class_indices:
+            if near10_policy.mode in NEAR10_DEDUP_MODES and near10_policy.car_class not in foreground_class_indices:
                 raise ValueError("range-dedup requires weights with Car foreground")
         self.near10_policy = near10_policy
 
@@ -377,7 +379,7 @@ class StereoYoloLocalModel(nn.Module):
                 pair = subset_pairs(pair, geometry.admitted)
             if route is not None:
                 route["range_kept"] = pair
-            if policy.mode == "range-dedup" and len(pair.indices) > 1:
+            if policy.mode in NEAR10_DEDUP_MODES and len(pair.indices) > 1:
                 with record_function("stereo.near10_dedup"):
                     conflicts = near10_conflicts(pair, geometry.disparity[geometry.admitted], policy)
         if self.roi_selection is not None:
@@ -412,7 +414,8 @@ class StereoYoloLocalModel(nn.Module):
             roi_options["calibration"] = calibration
         if conflicts is not None and bool(conflicts.any()):
             pair, instance = self.instance_head.forward_near10(
-                pyramid, pair, cropped_hw, conflicts, policy, self.mask_threshold, **roi_options)
+                pyramid, pair, cropped_hw, conflicts, policy, self.mask_threshold,
+                suppression_trace=route.get("near10_suppressions") if route is not None else None, **roi_options)
         elif self.roi_selection is None:
             instance = self.instance_head(roi_pyramid, pair.boxes6, *cropped_hw, **roi_options)
         else:

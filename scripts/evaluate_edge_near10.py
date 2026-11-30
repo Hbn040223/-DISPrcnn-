@@ -143,6 +143,7 @@ def main():
                         help="run a second checkpoint in R2 and compare common prediction pixels")
     parser.add_argument("--comparison-score", type=parse_score_threshold,
                         help="threshold for --comparison-weights; defaults to --score")
+    parser.add_argument("--foreground-dedup", action="store_true", help="also evaluate the foreground representative policy")
     parser.add_argument("--range-only", action="store_true", help="run R0 and R1 without Car foreground weights")
     args = parser.parse_args()
     if args.calibration_zip is None or not 0 < args.match_iou <= 1:
@@ -177,6 +178,8 @@ def main():
     modes = {"R0": "baseline", "R1": "range"}
     if not args.range_only:
         modes["R2"] = "range-dedup"
+        if args.foreground_dedup:
+            modes["R2-foreground"] = "range-dedup-foreground"
     policy = model.near10_policy
     rows = []
     evidence = source_info(ROOT, __file__, args.openstereo_source, args.weights)
