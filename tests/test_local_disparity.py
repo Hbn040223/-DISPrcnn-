@@ -25,6 +25,55 @@ class LocalDisparityContractTest(unittest.TestCase):
             self.assertEqual(result.valid_bins[0,:,0,0].tolist(), [True,False,False])
             self.assertFalse(result.valid_bins[0,2,0,1])
 
+    def test_unclamped_start_center_handles_both_edges_and_preserves_left_crop(self):
+        from lightbackbone_stereo_yolo.roi import recenter_right_roi
+
+        boxes = torch.tensor([[9., 16., 45., 45., 1., 37.],
+                              [112., 16., 145., 45., 106., 159.],
+                              [24., 16., 60., 45., 8., 44.],
+                              [40., 16., 76., 45., 31., 67.]])
+        crop = make_pair_crop_windows(boxes, 100, 160, 16., roi_sampling="fixed_56")
+        adjusted, triggered = recenter_right_roi(crop, boxes, 160, 16.)
+        self.assertEqual(triggered.tolist(), [True, True, False, False])
+        torch.testing.assert_close(adjusted.c_l, crop.c_l)
+        torch.testing.assert_close(adjusted.c, crop.c)
+        torch.testing.assert_close(adjusted.c_r[:2], crop.c_l[:2] - torch.tensor([8., 6.]))
+        torch.testing.assert_close(adjusted.c_r[2:], crop.c_r[2:])
+
+    def test_coarse_match_recovers_a_known_shift_and_rejects_uniform_features(self):
+        from lightbackbone_stereo_yolo.roi import coarse_right_roi_disparity
+
+        generator = torch.Generator().manual_seed(17)
+        left = torch.randn(12, 12, 30, generator=generator)
+        right = torch.zeros_like(left)
+        right[..., :-5] = left[..., 5:]
+        box = torch.tensor([72., 8., 184., 88., 32., 144.])
+        self.assertEqual(coarse_right_roi_disparity(left, right, box, (96, 240), (220., 0.)), 40.)
+        self.assertIsNone(coarse_right_roi_disparity(torch.ones_like(left), torch.ones_like(right),
+                                                     box, (96, 240), (220., 0.)))
+
+    def test_right_window_changes_after_early_masks_and_in_the_ordinary_path(self):
+        from types import SimpleNamespace
+        from lightbackbone_stereo_yolo.detection import PairDetections
+        from lightbackbone_stereo_yolo.model import StereoLocalInstanceHead
+        from lightbackbone_stereo_yolo.roi_selection import Near10Policy
+
+        p2 = torch.rand(1, 8, 25, 40)
+        pyr = SimpleNamespace(p2_left=p2, p2_right=p2, p3_left=p2[..., ::2, ::2], p4_left=p2[..., ::4, ::4])
+        box = torch.tensor([[9., 0., 45., 100., 1., 37.]])
+        head = StereoLocalInstanceHead(8, 16, roi_sampling="fixed_56").eval()
+        pairs = PairDetections(box, torch.ones(1), torch.tensor([17]), torch.zeros(1, dtype=torch.long))
+        with torch.inference_mode():
+            head.right_roi_mode = "start"
+            plain = head(pyr, box, 100, 160, fit_vertical_extent=True)
+            retained, dedup = head.forward_near10(pyr, pairs, (100,160), torch.ones((1,1), dtype=torch.bool),
+                                                 Near10Policy("range-dedup", 0), .5, fit_vertical_extent=True)
+        self.assertEqual(retained.indices.tolist(), [17])
+        self.assertEqual(plain.crop.c_r.tolist(), [-8.])
+        torch.testing.assert_close(plain.crop.c_r, dedup.crop.c_r)
+        torch.testing.assert_close(plain.crop.h_crop, dedup.crop.h_crop)
+        torch.testing.assert_close(plain.mask_logits, dedup.mask_logits)
+
     def test_fixed_grid_mask_shortcut_and_forced_fp32(self):
         head = RegularizedIDispHead(4, 1, 4).eval()
         meta = make_pair_crop_windows(torch.tensor([[8., 8., 24., 24., 6., 22.]]), 64, 64, 0,
@@ -52,11 +101,15 @@ class LocalDisparityContractTest(unittest.TestCase):
                     valid = torch.rand((count, 1, 7, width), generator=rng) > .2
                     valid[:, :, 0] = False
                     args = (left, right, ResidualSearch(16), valid, LearnableTemperature())
-                    reference = build_local_cost_volume(*args)
-                    result = build_local_cost_volume(*args, backend="bmm")
-                    self.assertTrue(torch.equal(reference.valid_bins, result.valid_bins))
-                    self.assertTrue(torch.equal(reference.spatial_valid, result.spatial_valid))
-                    torch.testing.assert_close(result.cost, reference.cost, atol=1e-5, rtol=1e-5)
+                    right_valid = valid.clone()
+                    right_valid[..., :2] = False
+                    right_valid[:, :, 1] = False
+                    for right_mask in (None, right_valid):
+                        reference = build_local_cost_volume(*args, right_spatial_valid=right_mask)
+                        result = build_local_cost_volume(*args, backend="bmm", right_spatial_valid=right_mask)
+                        self.assertTrue(torch.equal(reference.valid_bins, result.valid_bins))
+                        self.assertTrue(torch.equal(reference.spatial_valid, result.spatial_valid))
+                        torch.testing.assert_close(result.cost, reference.cost, atol=1e-5, rtol=1e-5)
 
     def test_regularized_head_returns_image_domain_disparity_and_confidence(self) -> None:
         self.assertIsNotNone(RegularizedIDispHead)

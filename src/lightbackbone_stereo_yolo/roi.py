@@ -1,6 +1,7 @@
 """Shared continuous crop geometry for mask and local-disparity RoIs."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from math import ceil, floor, isfinite
 import torch
 from torch import Tensor
 from torch.nn import functional as F
@@ -67,6 +68,76 @@ def make_pair_crop_windows(
         c_l=c_l, c_r=c_r, c=c, y0=y0, h_crop=h_crop, w_roi=w_roi, h_roi=h_roi,
         fixed_size=fixed_size,
     )
+
+
+def recenter_right_roi(crop: CropMetadata, boxes6: Tensor, image_width: int, margin: float,
+                       minimum_start_difference: float = 4.) -> tuple[CropMetadata, Tensor]:
+    """Use the unclamped start difference when both windows clamp to the same edge."""
+    if crop.fixed_size != 56:
+        raise ValueError("right RoI recentering requires fixed_56")
+    left_start, right_start = boxes6[:, 0] - margin, boxes6[:, 4] - margin
+    difference = left_start - right_start
+    upper = image_width - crop.c
+    left_edge = (left_start < 0) & (right_start < 0)
+    right_edge = (left_start > upper) & (right_start > upper)
+    triggered = (left_edge | right_edge) & (difference.abs() >= minimum_start_difference)
+    right_origin = torch.where(triggered, crop.c_l - difference, crop.c_r)
+    return replace(crop, c_r=right_origin), triggered
+
+
+def coarse_right_roi_disparity(left: Tensor, right: Tensor, box: Tensor, image_hw: tuple[int, int],
+                               calibration: tuple[float, float], *, trace: dict | None = None) -> float | None:
+    """Match the central region on pooled P2 at stride eight using rectified epipolar rows."""
+    bf, cx = calibration
+    if not isfinite(bf) or not isfinite(cx) or bf <= 0:
+        raise ValueError("coarse RoI matching requires finite rectified calibration")
+    stride = 8
+    ymin, xmin = image_hw
+    height = min(left.shape[-2], (ymin + stride // 2 - 1) // stride)
+    width = min(left.shape[-1], (xmin + stride // 2 - 1) // stride)
+    minimum, maximum = floor((bf / 15 + cx) / stride), ceil((bf / 2 + cx) / stride)
+    minimum, maximum = max(minimum, 1 - width), min(maximum, width - 1)
+    x0, y0, x1, y1, _, _ = box.tolist()
+    x_margin, y_margin = .25 * (x1 - x0), .25 * (y1 - y0)
+
+    def central_indices(low, high, margin, count):
+        start = max(0, ceil((low + margin) / stride - .5))
+        stop = min(count, floor((high - margin) / stride - .5) + 1)
+        return torch.arange(start, max(start, stop), device=left.device)
+
+    xs = central_indices(x0, x1, x_margin, width)
+    ys = central_indices(y0, y1, y_margin, height)
+    if xs.numel() * ys.numel() < 8 or minimum >= maximum:
+        if trace is not None:
+            trace["fallback"] = "insufficient_support"
+        return None
+    offsets = torch.arange(minimum, maximum + 1, device=left.device)
+    right_x = xs[None, :] - offsets[:, None]
+    valid = (right_x >= 0) & (right_x < width)
+    left_vectors = F.normalize(left[:, ys[:, None], xs].float(), dim=0)
+    right_vectors = F.normalize(right[:, ys[None, :, None], right_x[:, None, :].clamp(0, width - 1)].float(), dim=0)
+    scores = (right_vectors * left_vectors[:, None]).sum(0)
+    counts = valid.sum(-1) * len(ys)
+    means = (scores * valid[:, None]).sum((1, 2)) / counts.clamp_min(1)
+    values = means.masked_fill(counts < 8, -torch.inf).tolist()
+    peak = max(range(len(values)), key=values.__getitem__)
+    best = values[peak]
+    runner_up = max((v for i, v in enumerate(values) if abs(i - peak) > 1), default=-torch.inf)
+    if trace is not None:
+        trace.update(offsets_px=(offsets * stride).tolist(), counts=counts.tolist(),
+                     scores=[v if isfinite(v) else None for v in values],
+                     peak_px=(minimum + peak) * stride,
+                     peak=best if isfinite(best) else None,
+                     runner_up=runner_up if isfinite(runner_up) else None)
+    if not isfinite(best) or best <= 0 or not isfinite(runner_up) or best - runner_up < .02:
+        reason = "weak_or_ambiguous_peak"
+    elif peak in (0, len(values) - 1):
+        reason = "endpoint_peak"
+    else:
+        return float((minimum + peak) * stride)
+    if trace is not None:
+        trace["fallback"] = reason
+    return None
 
 
 def _roi_grid_shape(metadata: CropMetadata, stride: int) -> tuple[Tensor, Tensor, int, int]:

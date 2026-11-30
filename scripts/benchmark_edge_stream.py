@@ -16,7 +16,7 @@ import torch
 from diagnose_pred_roi import _rectified_calibration
 from edge_run_evidence import digest, source_info
 from evaluate_paired_nms import validation_dataset, write_json
-from infer import ROOT, add_idisp_cost_argument, load_published_model, parse_score_threshold
+from infer import ROOT, add_idisp_cost_argument, add_right_roi_argument, load_published_model, parse_score_threshold
 from lightbackbone_stereo_yolo.stereo_input import prepare_rectified_images
 
 
@@ -236,9 +236,12 @@ def add_runtime_arguments(parser):
     parser.add_argument("--force-fp32-aggregation", action="store_true")
     parser.add_argument("--skip-fixed-spatial-mask", action="store_true")
     add_idisp_cost_argument(parser)
+    add_right_roi_argument(parser)
     parser.add_argument("--precision", choices=("fp32", "encoder-fp16", "amp-fp16", "trt-fp32", "trt-fp16"), default="fp32")
-    parser.add_argument("--cudnn-tf32", action=argparse.BooleanOptionalAction,
-                        help="set PyTorch cuDNN TF32 explicitly (default: PyTorch setting)")
+    tf32 = parser.add_mutually_exclusive_group()
+    tf32.add_argument("--cudnn-tf32", dest="cudnn_tf32", action="store_true")
+    tf32.add_argument("--no-cudnn-tf32", dest="cudnn_tf32", action="store_false")
+    parser.set_defaults(cudnn_tf32=None)
     parser.add_argument("--engine-manifest", type=Path, action="append", default=[])
 
 
@@ -284,7 +287,7 @@ def main():
     evidence = source_info(ROOT, __file__, args.openstereo_source, args.weights)
     model, bundle = load_published_model(args.weights, args.openstereo_source, device, apply_paired_nms=True,
         score=args.score,
-        idisp_cost_backend=args.idisp_cost_backend,
+        idisp_cost_backend=args.idisp_cost_backend, right_roi_mode=args.right_roi_mode,
         near10_mode=args.near10_policy if args.calibration_zip else None,
         near10_prefilter_m=args.near10_prefilter_m, near10_mask_iou=args.near10_mask_iou,
         near10_review_box_iou=args.near10_review_box_iou)
@@ -334,7 +337,7 @@ def main():
         **evidence, "device": str(device), "torch": torch.__version__, "cuda": torch.version.cuda,
         "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "split_sha256": digest(args.split_json), "precision": args.precision, "policy": args.near10_policy,
-        "idisp_cost_backend": args.idisp_cost_backend,
+        "idisp_cost_backend": args.idisp_cost_backend, "right_roi_mode": args.right_roi_mode,
         "force_fp32_aggregation": args.force_fp32_aggregation,
         "skip_fixed_spatial_mask": args.skip_fixed_spatial_mask,
         "cudnn_allow_tf32": torch.backends.cudnn.allow_tf32,

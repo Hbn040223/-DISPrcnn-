@@ -160,7 +160,8 @@ class EdgeAccelerationTest(unittest.TestCase):
                 return None
 
         class Instance(nn.Module):
-            def forward(self, pyramid, boxes, height, width):
+            def forward(self, pyramid, boxes, height, width, *, fit_vertical_extent=False):
+                self.fit_vertical_extent = fit_vertical_extent
                 self.count = len(boxes)
                 z = boxes.new_zeros((self.count, 1, 1))
                 return SimpleNamespace(mask_logits=z, mask_validity=z.bool(), disparity=z,
@@ -180,6 +181,7 @@ class EdgeAccelerationTest(unittest.TestCase):
         output = model(image, image, replay_pairs=pair)
         self.assertEqual(detector.calls, 1)
         self.assertEqual(instance.count, 6)
+        self.assertTrue(instance.fit_vertical_extent)
         self.assertEqual(output.pair_ids.tolist(), list(range(10, 16)))
 
     def test_export_frontend_passes_dense_outputs_and_only_needed_feature_maps(self):

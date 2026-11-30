@@ -3,10 +3,12 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 import torch
 from torch import Tensor, nn
+from torch.nn import functional as F
 from torch.profiler import record_function
 from .local_disparity import RegularizedIDispHead, RoiDisparity
 from .mask import ContextInstanceMaskHead, LightInstanceMaskHead, foreground_disparity_validity
 from .roi import ROI_SAMPLING_MODES, CropMetadata, LeftRoIAlign, StereoRoIAlign, align_mask_spatial_valid, make_pair_crop_windows, sample_roi_feature
+from .roi import recenter_right_roi, coarse_right_roi_disparity
 from .local_aggregation import AttentionPyramid
 from .roi_selection import LeftOnlyDetections, RoiPairSelection, select_roi_pairs, subset_pairs, subset_crop, project_foreground, keep_foreground_pairs, _iou
 from .roi_selection import Near10Policy, near10_conflicts, near10_geometry, near10_keep, near10_measure
@@ -39,6 +41,7 @@ class InstanceDisparityOutput:
 
 class StereoLocalInstanceHead(nn.Module):
     recenter_left_edge = False
+    right_roi_mode = "off"
     def __init__(
         self, channels: int, dmax_roi: int, hidden_channels: int = 32, *,
         roi_sampling: str = "native_pad", mask_head_variant: str = "light",
@@ -59,26 +62,50 @@ class StereoLocalInstanceHead(nn.Module):
             raise ValueError(f"unsupported Mask head {mask_head_variant!r} for {roi_sampling!r}")
         self.idisp = RegularizedIDispHead(channels, dmax_roi, hidden_channels, cost_backend=idisp_cost_backend)
 
+    def _adjust_right_crop(self, pyramid, boxes, crop, image_hw, margin, calibration):
+        if self.right_roi_mode == "off":
+            return crop
+        start_crop, triggered = recenter_right_roi(crop, boxes, image_hw[1], margin)
+        if self.right_roi_mode == "start":
+            return start_crop
+        indices = triggered.nonzero().flatten().tolist()
+        if not indices:
+            return crop
+        if calibration is None:
+            raise ValueError("coarse right RoI matching requires frame calibration")
+        with record_function("stereo.right_roi_pool"):
+            left, right = (F.avg_pool2d(feature[:1], 2, 2)[0]
+                           for feature in (pyramid.p2_left, pyramid.p2_right))
+        origins = crop.c_r.clone()
+        with record_function("stereo.right_roi_coarse_match"):
+            for index in indices:
+                shift = coarse_right_roi_disparity(left, right, boxes[index], image_hw, calibration)
+                if shift is not None:
+                    origins[index] = crop.c_l[index] - shift
+        return replace(crop, c_r=origins)
+
+    def _match_rois(self, left, right, p3, p4, crop, spatial, width):
+        attention = AttentionPyramid(left, p3, p4)
+        if not self.recenter_left_edge and self.right_roi_mode == "off":
+            return self.idisp(left, right, attention, crop, spatial)
+        columns = torch.arange(right.shape[-1], device=right.device) + .5
+        x = crop.c_r[:, None] + columns * (crop.c / crop.w_roi)[:, None]
+        valid = ((x >= 0) & (x < width))[:, None, None, :].expand_as(spatial)
+        return self.idisp(left, right, attention, crop, spatial, right_spatial_valid=valid)
+
     def _disparity_forward(
         self, pyramid: object, boxes6: Tensor, image_height: int, image_width: int, margin: float, *,
-        fit_vertical_extent: bool = False,
+        fit_vertical_extent: bool = False, calibration=None,
     ) -> tuple[RoiDisparity, CropMetadata, Tensor, Tensor]:
         with record_function("stereo.roi_sample"):
             crop = make_pair_crop_windows(boxes6, image_height, image_width, margin, roi_sampling=self.roi_sampling,
                                           fit_vertical_extent=fit_vertical_extent,
                                           recenter_left_edge=self.recenter_left_edge)
+            crop = self._adjust_right_crop(pyramid, boxes6, crop, (image_height, image_width), margin, calibration)
             left_roi, right_roi, spatial_valid, _ = self.roi(pyramid.p2_left, pyramid.p2_right, boxes6, crop)
             p3_roi, _ = self.p3_roi(pyramid.p3_left, crop)
             p4_roi, _ = self.p4_roi(pyramid.p4_left, crop)
-        attention = AttentionPyramid(left_roi, p3_roi, p4_roi)
-        if self.recenter_left_edge:
-            columns = torch.arange(right_roi.shape[-1], device=right_roi.device) + .5
-            x = crop.c_r[:, None] + columns * (crop.c / crop.w_roi)[:, None]
-            right_valid = ((x >= 0) & (x < image_width))[:, None, None, :].expand_as(spatial_valid)
-            disparity = self.idisp(left_roi, right_roi, attention, crop, spatial_valid,
-                                   right_spatial_valid=right_valid)
-        else:
-            disparity = self.idisp(left_roi, right_roi, attention, crop, spatial_valid)
+        disparity = self._match_rois(left_roi, right_roi, p3_roi, p4_roi, crop, spatial_valid, image_width)
         return disparity, crop, left_roi, spatial_valid
 
     def sample_mask_roi(self, p2_left: Tensor, boxes6: Tensor, image_height: int, image_width: int,
@@ -90,14 +117,14 @@ class StereoLocalInstanceHead(nn.Module):
         return left_roi, align_mask_spatial_valid(spatial_valid), crop
 
     def forward_selected(self, pyramid, pairs, image_height, image_width, mask_threshold,
-                         *, fit_vertical_extent=False):
+                         *, fit_vertical_extent=False, calibration=None):
         """Reuse Mask and P2-left RoIs; build disparity only for kept pairs."""
         count = len(pairs.indices)
         hw = (image_height, image_width)
         if count < 2 or not bool((_iou(pairs.boxes6[:, :4], pairs.boxes6[:, :4]) >= .35).triu(1).any()):
             roi = type("RoiPyramid", (), {n:getattr(pyramid,n).expand(count,-1,-1,-1)
                 for n in ("p2_left","p2_right","p3_left","p4_left")})()
-            return pairs, self(roi, pairs.boxes6, *hw, fit_vertical_extent=fit_vertical_extent)
+            return pairs, self(roi, pairs.boxes6, *hw, fit_vertical_extent=fit_vertical_extent, calibration=calibration)
         crop = make_pair_crop_windows(pairs.boxes6, *hw, 16., roi_sampling=self.roi_sampling,
                                       fit_vertical_extent=fit_vertical_extent)
         left, spatial = sample_roi_feature(pyramid.p2_left.expand(count,-1,-1,-1), crop.c_l, crop, 4)
@@ -107,12 +134,13 @@ class StereoLocalInstanceHead(nn.Module):
         keep = keep_foreground_pairs(pairs, masks)
         pairs = subset_pairs(pairs, keep)
         crop = subset_crop(crop, keep)
+        crop = self._adjust_right_crop(pyramid, pairs.boxes6, crop, hw, 16., calibration)
         left, spatial = left[keep], spatial[keep]
         count = len(keep)
         right, _ = sample_roi_feature(pyramid.p2_right.expand(count,-1,-1,-1), crop.c_r, crop, 4)
         p3, _ = self.p3_roi(pyramid.p3_left.expand(count,-1,-1,-1), crop)
         p4, _ = self.p4_roi(pyramid.p4_left.expand(count,-1,-1,-1), crop)
-        disparity = self.idisp(left, right, AttentionPyramid(left,p3,p4), crop, spatial)
+        disparity = self._match_rois(left, right, p3, p4, crop, spatial, image_width)
         return pairs, InstanceDisparityOutput(logits[keep],mask_validity[keep],disparity.absolute,
             disparity.valid,disparity.peak,disparity.entropy,crop)
 
@@ -122,11 +150,13 @@ class StereoLocalInstanceHead(nn.Module):
         disparity, crop, _, _ = self._disparity_forward(pyramid, boxes6, image_height, image_width, margin)
         return disparity, crop
 
-    def forward_near10(self, pyramid, pairs, image_hw, conflicts, policy, mask_threshold):
+    def forward_near10(self, pyramid, pairs, image_hw, conflicts, policy, mask_threshold, *,
+                       fit_vertical_extent=False, calibration=None):
         """Compute early Masks only for candidates eligible for Car suppression."""
         suspects = torch.where(conflicts.any(0) | conflicts.any(1))[0]
         with record_function("stereo.roi_sample"):
-            crop = make_pair_crop_windows(pairs.boxes6, *image_hw, 16., roi_sampling=self.roi_sampling)
+            crop = make_pair_crop_windows(pairs.boxes6, *image_hw, 16., roi_sampling=self.roi_sampling,
+                                          fit_vertical_extent=fit_vertical_extent)
             left, spatial = sample_roi_feature(pyramid.p2_left.expand(len(pairs.indices), -1, -1, -1),
                                                crop.c_l, crop, self.roi.stride)
         mask_validity = align_mask_spatial_valid(spatial)
@@ -148,6 +178,8 @@ class StereoLocalInstanceHead(nn.Module):
             with record_function("stereo.mask"):
                 logits[torch.searchsorted(keep, late)] = self.mask(left[late])
         crop = subset_crop(crop, keep)
+        pairs = subset_pairs(pairs, keep)
+        crop = self._adjust_right_crop(pyramid, pairs.boxes6, crop, image_hw, 16., calibration)
         left, spatial = left[keep], spatial[keep]
         count = len(keep)
         with record_function("stereo.roi_sample"):
@@ -155,16 +187,17 @@ class StereoLocalInstanceHead(nn.Module):
                                           crop.c_r, crop, self.roi.stride)
             p3, _ = self.p3_roi(pyramid.p3_left.expand(count, -1, -1, -1), crop)
             p4, _ = self.p4_roi(pyramid.p4_left.expand(count, -1, -1, -1), crop)
-        disparity = self.idisp(left, right, AttentionPyramid(left, p3, p4), crop, spatial)
-        return subset_pairs(pairs, keep), InstanceDisparityOutput(
+        disparity = self._match_rois(left, right, p3, p4, crop, spatial, image_hw[1])
+        return pairs, InstanceDisparityOutput(
             logits, mask_validity[keep], disparity.absolute, disparity.valid, disparity.peak, disparity.entropy, crop)
 
     def forward(
         self, pyramid: object, boxes6: Tensor, image_height: int, image_width: int, margin: float = 16., *,
-        fit_vertical_extent: bool = False,
+        fit_vertical_extent: bool = False, calibration=None,
     ) -> InstanceDisparityOutput:
         disparity, crop, left_roi, spatial_valid = self._disparity_forward(
             pyramid, boxes6, image_height, image_width, margin, fit_vertical_extent=fit_vertical_extent,
+            calibration=calibration,
         )
         with record_function("stereo.mask"):
             logits = self.mask(left_roi)
@@ -374,10 +407,12 @@ class StereoYoloLocalModel(nn.Module):
         # RoI branches expect one feature item per candidate; repeat only feature maps, not the encoder.
         count = pair.boxes6.shape[0]
         roi_pyramid = type("RoiPyramid", (), {name: getattr(pyramid, name).expand(count, -1, -1, -1) for name in ("p2_left", "p2_right", "p3_left", "p4_left")})()
-        roi_options = {"fit_vertical_extent": True} if crop_top_px else {}
+        roi_options = {"fit_vertical_extent": True}
+        if getattr(self.instance_head, "right_roi_mode", "off") != "off":
+            roi_options["calibration"] = calibration
         if conflicts is not None and bool(conflicts.any()):
             pair, instance = self.instance_head.forward_near10(
-                pyramid, pair, cropped_hw, conflicts, policy, self.mask_threshold)
+                pyramid, pair, cropped_hw, conflicts, policy, self.mask_threshold, **roi_options)
         elif self.roi_selection is None:
             instance = self.instance_head(roi_pyramid, pair.boxes6, *cropped_hw, **roi_options)
         else:

@@ -252,7 +252,7 @@ class StereoOneToOneTest(unittest.TestCase):
                 return DenseStereoPredictions(obj,cls,box)
 
         class Instance(torch.nn.Module):
-            def forward(self, pyramid, boxes, height, width):
+            def forward(self, pyramid, boxes, height, width, *, fit_vertical_extent=False):
                 self.received = boxes
                 z = boxes.new_zeros((boxes.shape[0],1,1))
                 return SimpleNamespace(mask_logits=z,mask_validity=z.bool(),disparity=z,
@@ -293,7 +293,7 @@ class StereoOneToOneTest(unittest.TestCase):
                 return DenseStereoPredictions(obj, cls, box)
 
         class Instance(torch.nn.Module):
-            def forward(self, features, boxes, height, width):
+            def forward(self, features, boxes, height, width, *, fit_vertical_extent=False):
                 self.received = boxes.clone()
                 z = boxes.new_zeros((len(boxes), 1, 1))
                 return SimpleNamespace(mask_logits=z, mask_validity=z.bool(), disparity=z,
