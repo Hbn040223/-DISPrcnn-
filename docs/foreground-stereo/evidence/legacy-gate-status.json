@@ -1,0 +1,100 @@
+{
+  "status": "completed_probe_rejected",
+  "gate": "component_training",
+  "image_hash_overlap": "pass",
+  "decoded_images": 788,
+  "missing": [],
+  "training_permitted": false,
+  "training_started": true,
+  "source_modified": "only isolated worktree M1 and tests",
+  "step0_image_parity": "A verified on 000005; new component not yet implemented",
+  "next_action": "No automatic threshold/seed/budget retry; report results.",
+  "mapping_acquisition": {
+    "official_devkits_downloaded": true,
+    "dev40_mapped": 30,
+    "dev40_official_blank": [
+      "000000_10",
+      "000005_10",
+      "000152_10",
+      "000167_10",
+      "000179_10",
+      "000182_10",
+      "000185_10",
+      "000189_10",
+      "000197_10",
+      "000198_10"
+    ],
+    "tracking_raw_mapping": "not supplied in downloaded seqmap",
+    "download_provenance": "downloads/download-provenance.json"
+  },
+  "mapping_gate": "accepted_stratified",
+  "protocol_id": "quality-reuse-A-stratified-v1",
+  "approval": "User explicitly approved A stratified component probe; unknown drive remains flagged.",
+  "remaining": [],
+  "strata": {
+    "mapped30": {
+      "drive_status": "verified",
+      "gt": 14,
+      "tp": 11,
+      "fp": 14,
+      "idisp_pairs": 53
+    },
+    "unknown10": {
+      "drive_status": "unknown_historical",
+      "gt": 9,
+      "tp": 9,
+      "fp": 4,
+      "idisp_pairs": 24
+    },
+    "dev33": {
+      "drive_status": "unknown_historical",
+      "gt": 63,
+      "tp": 48,
+      "fp": 22,
+      "idisp_pairs": 90
+    },
+    "object_validation": {
+      "drive_status": "verified_within_current_probe",
+      "train_frames": 38,
+      "validation_frames": 10,
+      "train_drives": 8,
+      "validation_drives": 2,
+      "artifact": "object-drive-split.json"
+    },
+    "pressure273": {
+      "role": "previously_used_pressure",
+      "object50_is_subset": true
+    }
+  },
+  "object_preflight": {
+    "status": "completed",
+    "train_gt": 50,
+    "train_eligible": 33,
+    "validation_gt": 17,
+    "validation_left_hits": 13,
+    "unknown_drive_preserved": true,
+    "matching": "unique across all Car targets",
+    "artifact": "r1-object-preflight-unique.json"
+  },
+  "baseline_AA_000005": "exact",
+  "archive_000005_counts": "pass",
+  "r1_scope": {
+    "train_eligible": 33,
+    "validation_input_hits": 13,
+    "target_000115_0": "no score-qualified left input",
+    "target_000126_9": "no score-qualified left input",
+    "target_000083_15": "right reference unreliable",
+    "reason": "R1 cannot restore the three old missed GT under current insert point and reference."
+  },
+  "selected_branch": "M1",
+  "M1_zero_step": {
+    "frame": "000005_10",
+    "all_output_and_route_checks": "exact_pass",
+    "server_core_assertions": 9,
+    "local_related_tests": 40
+  },
+  "training_completed": true,
+  "selected_replacement": null,
+  "decision": "M1 fails33 FP budget; retain original",
+  "unknown_drive_status": "preserved_historical"
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "project_id": "foreground-stereo-ab-20261202",
+  "branch": "experiment/foreground-stereo-ab-20261202",
+  "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
+  "setup_status": "isolated_documentation_only",
+  "execution_authorized": false,
+  "model_source_modified": false,
+  "runs_started": [],
+  "full_field_of_view": true,
+  "top_crop_px": 0,
+  "output_root": "outputs/foreground-stereo-ab-20261202/",
+  "original_reference_weight_sha256": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095",
+  "historical_entries": [
+    {"id": "REF050-historical40-33", "status": "reuse_only", "reason": "Historical 20/23 FP18 entries77 and 48/63 FP22 entries90 retain their original protocols; not new three-class acceptance."},
+    {"id": "R1-postNMS-preflight", "status": "reuse_only", "reason": "Not trained; insertion point cannot recover two score-rejected known targets. Do not report training failure."},
+    {"id": "M1-cond-800", "status": "closed", "reason": "No 40-frame improvement; 33-frame FP22 to23. No automatic extension or seed retry."},
+    {"id": "right-output-480-800", "status": "closed", "reason": "Output-only right-box tuning did not pass joint quality gates."},
+    {"id": "quality-rank-decoded-quality", "status": "closed", "reason": "Known GT loss or excessive false/low-quality entries."},
+    {"id": "same-checkpoint-dense-switch", "status": "closed", "reason": "Recall not improved; large false-positive and entry growth."},
+    {"id": "global-threshold-sweep", "status": "closed", "reason": "No repeated sweep of historical dev sets to recover isolated targets."},
+    {"id": "old-head-longtrain-adapter-fpn", "status": "closed", "reason": "4800/2880-step old trajectories failed; do not automatically extend."},
+    {"id": "cross-level-assignment-audit", "status": "reuse_only", "reason": "Audit gains do not prove P4/multi-winner trained detection success."},
+    {"id": "D0-D1-D2-data-probes", "status": "reuse_only", "reason": "Supervision diagnostics are retained; D2 is not the new baseline."},
+    {"id": "B2-width-2400", "status": "closed", "reason": "Fixed-pixel EPE improvement did not pass full-chain FP or hard-case range criteria."},
+    {"id": "9486-probability-mix", "status": "closed", "reason": "Recorded disparity degradation; not a default rescue."},
+    {"id": "strong-preidisp-dedup-mask-competition", "status": "closed", "reason": "Fewer entries/FP accompanied lost GT or foreground coverage."},
+    {"id": "top-crop-64-96-128", "status": "closed", "reason": "Existing experiments; latest requirement excludes top cropping."},
+    {"id": "loop-bmm-fp16-graph-stream-records", "status": "reuse_only", "reason": "Reuse numerical and timing evidence first; any target-runtime gap must be specified."},
+    {"id": "Q1-low-score-region-design", "status": "reuse_only", "reason": "Design only; no validated outcome; not inherited or combined with A/B automatically."}
+  ],
+  "new_entries": [
+    {"id": "COST0-components", "status": "proposed_not_started", "question": "Measured net frontend/encoding and local workload costs under explicit conditions."},
+    {"id": "RA-official-complete-frontend", "status": "proposed_not_started", "question": "Can full pretrained detection and masks improve the original input bottleneck?"},
+    {"id": "RB-shared-detection-backbone", "status": "proposed_not_started", "question": "Can stereo adaptation preserve frontend ability and reduce cost relative to A?"},
+    {"id": "PERF-LOCAL-missing-control", "status": "conditional_not_started", "question": "Only a profile-identified bottleneck and a previously unanswered controlled change."},
+    {"id": "REF-FULL-same-task-control", "status": "proposed_not_started", "question": "Reuse matching full-frame evidence if available; otherwise define the missing equal-task timing/quality comparison."}
+  ],
+  "deduplication_policy": {
+    "same_key_with_existing_result": "reuse",
+    "closed_entry": "do_not_rerun_under_new_name",
+    "required_new_evidence": "explicit provenance, conditions, unresolved question, budget and stopping rule before execution",
+    "baseline_parity": "reuse prior proof; only fill a documented version/runtime gap",
+    "guard_implementation": "documentation_only_no_runtime_launcher_implemented"
+  }
+}

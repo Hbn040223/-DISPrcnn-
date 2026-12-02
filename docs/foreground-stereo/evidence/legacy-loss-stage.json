@@ -1,0 +1,30 @@
+[
+  {
+    "frame_id": "000115_10",
+    "gt": 0,
+    "good_left_counts": {
+      "raw": 15,
+      "score": 0,
+      "topk": 0,
+      "nms": 0
+    },
+    "best_score_of_good_left": 0.14242331683635712,
+    "good_raw_pairs": 0,
+    "threshold": 0.48,
+    "protocol_id": "A-loss-stage-fixed-score-v1"
+  },
+  {
+    "frame_id": "000126_10",
+    "gt": 9,
+    "good_left_counts": {
+      "raw": 4,
+      "score": 0,
+      "topk": 0,
+      "nms": 0
+    },
+    "best_score_of_good_left": 0.22336836159229279,
+    "good_raw_pairs": 0,
+    "threshold": 0.48,
+    "protocol_id": "A-loss-stage-fixed-score-v1"
+  }
+]

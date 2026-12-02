@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "status": "pass",
+  "worktrees": [
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-accel-idisp-bmm",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 112
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-coarse-right-roi",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 191
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-edge-fix",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 110
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-experiment",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 115
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 199
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-v2-050",
+      "head_unchanged": true,
+      "branch_unchanged": true,
+      "status_unchanged": true,
+      "files_unchanged": true,
+      "weights_unchanged": true,
+      "file_count": 189
+    }
+  ],
+  "model_source_modified": false,
+  "experiments_started": false,
+  "new_branch": "experiment/foreground-stereo-ab-20261202",
+  "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
+  "scope": "all tracked and nonignored untracked files from six original worktrees, Git status and branch HEADs, tracked checkpoints; ignored historical results were not recursively audited",
+  "git_metadata": "new worktree registration and new branch only; common Git object/ref storage shared"
+}

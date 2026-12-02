@@ -1,0 +1,51 @@
+[
+  {
+    "source": "D:\\soft\\dsh 工作区\\YOLO26-全部实验结果总结_20261202.md",
+    "copy": "docs\\foreground-stereo\\evidence\\historical-results-summary-20261202.md",
+    "sha256": "690295e896bf5a33b54696adc82d58f909df7e21238a658807bbf0e188476dee",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202\\docs\\quality_probe_A_results_2026-12-02.md",
+    "copy": "docs\\foreground-stereo\\evidence\\m1-stratified-results.md",
+    "sha256": "8c8ee4be8a3d2ca2f698252a717f037275cc9ee17647ba3c440a43e20be58567",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202\\docs\\temporal_near10_experiment_evidence_2026-12-02.md",
+    "copy": "docs\\foreground-stereo\\evidence\\historical-evidence-index.md",
+    "sha256": "b6d6f940aa53cafe6336851e5cbe33b4c3a5a46b3bd59bc6156d1f0b732c1f19",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202\\outputs\\quality-reuse-20261202\\preflight-001\\gate-status.json",
+    "copy": "docs\\foreground-stereo\\evidence\\legacy-gate-status.json",
+    "sha256": "bf3e801bc5a43d82b94d7b0e72b343ad387c9d2515e176a12a9da22ad152ddc9",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202\\outputs\\quality-reuse-20261202\\preflight-001\\loss-stage.json",
+    "copy": "docs\\foreground-stereo\\evidence\\legacy-loss-stage.json",
+    "sha256": "b39eedbcfbdd375f32f416d2c5d07cda6385b2b3632a1f6bdf686d68828ccfa9",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-coarse-right-roi\\docs\\2026-11-26-jetson-native-5hz-results.md",
+    "copy": "docs\\foreground-stereo\\evidence\\legacy-jetson-report.md",
+    "sha256": "3b0ca905860dc5b32fabeddd7135fa7d0a5bea12d7bd0609e08333bd4d9e989b",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  },
+  {
+    "source": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-coarse-right-roi\\docs\\edge_acceleration_server_results.md",
+    "copy": "docs\\foreground-stereo\\evidence\\legacy-server-report.md",
+    "sha256": "10e549edeab8fa4189722008c35ff09c741904a0abb8e42d3b1eed09687da172",
+    "role": "historical_evidence_only",
+    "relative_links": "resolve against source document, not relocated snapshot"
+  }
+]

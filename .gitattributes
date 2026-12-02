@@ -1,0 +1,2 @@
+# Preserve the exact bytes and SHA256 of copied historical evidence.
+docs/foreground-stereo/evidence/** -text

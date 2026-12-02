@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "scope": "original six worktrees; all git-tracked and nonignored untracked file contents plus tracked weights; ignored historical output trees not fully hashed",
+  "worktrees": [
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-experiment",
+      "head": "9010f95339727d7215dc5ce9254eef7b25057311",
+      "branch": "加速",
+      "status_porcelain": " M scripts/train.py\u0000 M src/lightbackbone_stereo_yolo/anchorfree_training.py\u0000 M src/lightbackbone_stereo_yolo/detection.py\u0000 M tests/test_anchorfree_detection.py\u0000?? docs/superpowers/\u0000?? scripts/train_detector_repair.py\u0000?? tests/test_detector_repair.py\u0000",
+      "file_count": 115,
+      "nonignored_content_sha256": "8476c1712f86375119bb10f3498db2d246a827238df0240c61e52fc6ab141bd6",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5"
+      }
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-accel-idisp-bmm",
+      "head": "1802c211568178369544d323726dd46dbcf0104e",
+      "branch": "experiment/accel-idisp-bmm",
+      "status_porcelain": "",
+      "file_count": 112,
+      "nonignored_content_sha256": "cc930dc5eb133491968c63374e68faf554b36d2e214cc9d211ccb1a2f9e705cc",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5"
+      }
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-coarse-right-roi",
+      "head": "86e15ffb1319afd6ef477f128d2ce9151663d123",
+      "branch": "experiment/v2-050-d2-pre-idisp-unique",
+      "status_porcelain": " M README.md\u0000 M scripts/train.py\u0000 M src/lightbackbone_stereo_yolo/anchorfree_training.py\u0000 M src/lightbackbone_stereo_yolo/data/frame_dataset.py\u0000 M src/lightbackbone_stereo_yolo/detection.py\u0000 M src/lightbackbone_stereo_yolo/training_metrics.py\u0000 M tests/test_anchorfree_detection.py\u0000 M tests/test_car_supervision_repair.py\u0000 M tests/test_detection_diagnostics.py\u0000?? docs/baseline_inheritance_audit_2026-12-02.md\u0000?? docs/detector_repair_2026-12-02.md\u0000?? docs/superpowers/plans/2026-11-30-near5-score-surface-and-tail-profile.md\u0000?? docs/superpowers/plans/2026-11-30-stereo-pedestrian-two-wheeler-training.md\u0000?? docs/superpowers/plans/2026-12-01-v2-050-detector-score-and-idisp-budget.md\u0000?? docs/superpowers/plans/2026-12-02-detector-mask-quality-reuse-first.md\u0000?? docs/superpowers/specs/\u0000?? docs/temporal_near10_experiment_evidence_2026-12-02.md\u0000?? scripts/train_detector_repair.py\u0000?? tests/test_detector_repair.py\u0000",
+      "file_count": 191,
+      "nonignored_content_sha256": "043125b0ab5c37598a383656b2f7bc880169d9c5d14755a1df2cd3014f78d4e1",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5",
+        "outputs/v2-050/formal/best_r2.pt": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095",
+        "outputs/v2-050/formal/d2-kitti-object-step-1200.pt": "0ab66c0cdae769953be273afc27acd9e91c5676a56dae1522ebb2e714a5ad243"
+      }
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-edge-fix",
+      "head": "baca77654777f0124cdbf362b036aceaa7a0f38d",
+      "branch": "edge-pre-backbone-crop",
+      "status_porcelain": "?? docs/superpowers/\u0000",
+      "file_count": 110,
+      "nonignored_content_sha256": "805da6060fb8cf1888cc27d6f2917b22ccfc6fa6cb19b1045a2d8e8c96bb8786",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5"
+      }
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-quality-reuse-20261202",
+      "head": "04cf6d0ea30b80d8ba8a353eec03b0b13d28c43e",
+      "branch": "experiment/quality-reuse-20261202",
+      "status_porcelain": "?? docs/library_appendix_A_M1_20261202.md\u0000",
+      "file_count": 199,
+      "nonignored_content_sha256": "efc348051d28c1edb939742cd38597e44bfabf481529d0ae2edc79719590b16f",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5",
+        "outputs/v2-050/formal/best_r2.pt": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095",
+        "outputs/v2-050/formal/d2-kitti-object-step-1200.pt": "0ab66c0cdae769953be273afc27acd9e91c5676a56dae1522ebb2e714a5ad243"
+      }
+    },
+    {
+      "path": "D:\\文献\\双目测距\\轻量化方面\\以Mask-CNN 为基础的改进实验\\YOLO26-v2-050",
+      "head": "3e8e6cc0f2257f860af4f8ceb086554ac13179dd",
+      "branch": "experiment/v2-050-edge-center-mask",
+      "status_porcelain": " M scripts/benchmark_edge_stream.py\u0000 M scripts/evaluate_edge_near10.py\u0000 M scripts/train.py\u0000 M src/lightbackbone_stereo_yolo/anchorfree_training.py\u0000 M src/lightbackbone_stereo_yolo/detection.py\u0000 M src/lightbackbone_stereo_yolo/training_metrics.py\u0000 M tests/test_car_supervision_repair.py\u0000 M tests/test_detection_diagnostics.py\u0000 M tests/test_edge_stream_benchmark.py\u0000?? docs/superpowers/plans/2026-11-27-stereo-detector-supervision-and-ranking.md\u0000?? docs/superpowers/plans/2026-11-27-stereo-localization-repair.md\u0000?? docs/superpowers/plans/2026-11-28-stereo-d0-full-budget-and-idisp-width.md\u0000?? docs/superpowers/plans/2026-11-28-stereo-d2-joint-selection-and-roi-ab.md\u0000?? docs/superpowers/plans/2026-11-28-stereo-d2-nms-sweep-and-d3-decision.md\u0000?? docs/superpowers/plans/2026-11-29-adapter-fpn-dedup-and-search-followup.md\u0000?? docs/superpowers/plans/2026-11-29-d0-right-box-and-b2-false-positive.md\u0000?? scripts/audit_driving_instance_index.py\u0000?? scripts/audit_kitti360_near_candidates.py\u0000?? scripts/audit_weighted_one_to_one.py\u0000?? scripts/evaluate_detector_ablation_ap.py\u0000?? scripts/train_detector_ablation.py\u0000",
+      "file_count": 189,
+      "nonignored_content_sha256": "ec11aec8f5dcc26381d03a06fc3454a77c48d4d856cab0777401fd299ba30a52",
+      "weights": {
+        "models/foreground_evaluation.pt": "72437491e3fded8099a7fdf26547518f55f6a6754880950a08d57f2bd8f41b1b",
+        "models/stereo-yolo26-fixed56-seed17-e20.pt": "8e1caf6577dee2c92f64cf0bea62ec0e08b8d15832977b17830192f9fe1ffeb5",
+        "outputs/v2-050/formal/best_r2.pt": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095"
+      }
+    }
+  ]
+}
