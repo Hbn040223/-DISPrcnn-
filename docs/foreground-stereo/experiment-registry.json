@@ -3,7 +3,7 @@
   "project_id": "foreground-stereo-ab-20261202",
   "branch": "experiment/foreground-stereo-ab-20261202",
   "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
-  "setup_status": "execution_started_common_contracts_only",
+  "setup_status": "C0_C1_verified_COST0_shared_probe_complete_RA0_in_progress",
   "execution_authorized": true,
   "model_source_modified": false,
   "runs_started": [
@@ -15,6 +15,19 @@
       ],
       "training": false,
       "image_inference": false
+    },
+    {
+      "id": "execute-server-001",
+      "remote_root": "/home/huangbining/reproduce/foreground-stereo-ab-20261202",
+      "phases": [
+        "C0-40-frame-AA",
+        "COST0-three-official-arms-and-REF"
+      ],
+      "training": false,
+      "image_inference": true,
+      "records": 304,
+      "shared_gpu": true,
+      "deployment_acceptance": false
     }
   ],
   "full_field_of_view": true,
@@ -106,8 +119,8 @@
   "new_entries": [
     {
       "id": "C0-provenance-and-data",
-      "status": "incomplete_runtime_inputs",
-      "question": "Frozen source/weights/88 historical records; 176 images unavailable; REF image A/A outstanding."
+      "status": "mechanism_prerequisites_verified_formal_data_unverified",
+      "question": "40-frame GPU A/A exact; same-CPU archived anchor exact; all 176 images read; formal holdout/three-class completeness unknown."
     },
     {
       "id": "C1-common-contracts",
@@ -116,13 +129,15 @@
     },
     {
       "id": "COST0-components",
-      "status": "proposed_not_started",
-      "question": "Measured net frontend/encoding and local workload costs under explicit conditions."
+      "status": "shared_gpu_exploratory_completed",
+      "question": "Measured net frontend/encoding and local workload costs under explicit conditions.",
+      "decision": "RA0 offline audit; no speed acceptance or B/PERF-LOCAL choice from GPU contention."
     },
     {
       "id": "RA-official-complete-frontend",
-      "status": "proposed_not_started",
-      "question": "Can full pretrained detection and masks improve the original input bottleneck?"
+      "status": "RA0_offline_evaluation_in_progress",
+      "question": "Can full pretrained detection and masks improve the original input bottleneck?",
+      "route_branch": "experiment/foreground-stereo-route-a-20261203"
     },
     {
       "id": "RB-shared-detection-backbone",
