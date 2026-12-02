@@ -109,6 +109,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--car-left-only-supervision", choices=("legacy", "off", "on"),
                         help="C2 controlled supervision of left-only repaired cars")
     parser.add_argument("--left-iou-weight", type=float, help="weight of left IoU loss on paired regression points")
+    parser.add_argument("--right-iou-weight", type=float, help="weight of independent right IoU on paired regression points")
     parser.add_argument("--repair-car-supervision", action="store_true", default=None,
                         help="train on all visible car left boxes, with paired losses only for usable right boxes")
     parser.add_argument("--one-to-one", action="store_true", default=None,
@@ -235,6 +236,7 @@ def forward_batch(model: StereoYoloTrainingModel, batch: dict[str, object], args
             assignment_mode=getattr(args, "assignment_mode", None) or "legacy",
             box_supervision_mode=getattr(args, "box_supervision_mode", None) or "joint",
             left_iou_weight=getattr(args, "left_iou_weight", None) or 0.,
+            right_iou_weight=getattr(args, "right_iou_weight", None) or 0.,
             car_left_only_supervision=getattr(args, "car_left_only_supervision", None) or "legacy",
             one_to_one_rank_weight=getattr(args, "one_to_one_rank_weight", 0.),
             one_to_one_score_target=getattr(args, "one_to_one_score_target", None) or "floor",
@@ -277,6 +279,7 @@ def run_epoch(
     car_supervision_totals = {}
     car_totals = {}
     left_iou_total = 0.
+    right_iou_total = 0.
     car_near_rows = []
     duplicate_predictions = 0
     detector_metrics = {"target_count": 0., "raw_dense_left_hits": 0., "pre_nms_left_hits_score_001": 0., "deployment_left_hits": 0., "paired_hits": 0., "post_nms_pairs": 0.}
@@ -310,6 +313,7 @@ def run_epoch(
                     scheduler.step()
         frames += 1
         left_iou_total += float(output.get("loss_left_iou", 0.))
+        right_iou_total += float(output.get("loss_right_iou", 0.))
         for key in sparse_totals:
             if key in output:
                 sparse_totals[key] += float(output[key])
@@ -379,6 +383,7 @@ def run_epoch(
     result = {key: totals[key] / frames for key in LOSS_KEYS}
     if args.detector_variant == "stereo_yolo26_pan":
         result["loss_left_iou"] = left_iou_total / frames
+        result["loss_right_iou"] = right_iou_total / frames
     result["frames"] = float(frames)
     result["mask_iou"] = metrics["iou_sum"] / metrics["iou_count"] if metrics["iou_count"] else 0.
     result["epe"] = metrics["epe_sum"] / metrics["epe_count"] if metrics["epe_count"] else 0.
@@ -560,6 +565,15 @@ def main() -> None:
         raise SystemExit("--left-iou-weight must be finite and nonnegative")
     if args.left_iou_weight and args.detector_variant != "stereo_yolo26_pan":
         raise SystemExit("--left-iou-weight requires stereo_yolo26_pan")
+    stored_right_iou_weight = float(stored_config.get("right_iou_weight", 0.))
+    if resume_payload is not None and args.right_iou_weight not in (None, stored_right_iou_weight):
+        raise SystemExit("right IoU weight differs from resume checkpoint")
+    if args.right_iou_weight is None:
+        args.right_iou_weight = stored_right_iou_weight
+    if not 0 <= args.right_iou_weight < float("inf"):
+        raise SystemExit("--right-iou-weight must be finite and nonnegative")
+    if args.right_iou_weight and args.detector_variant != "stereo_yolo26_pan":
+        raise SystemExit("--right-iou-weight requires stereo_yolo26_pan")
     stored_box_mode = box_supervision_mode_from_config(stored_config)
     if resume_payload is not None and args.box_supervision_mode not in (None, stored_box_mode):
         raise SystemExit("box supervision mode differs from resume checkpoint")
@@ -832,6 +846,7 @@ def main() -> None:
         log(f"epoch {epoch} train total={train_metrics['loss_total']:.4f} obj={train_metrics['loss_obj']:.4f} cls={train_metrics['loss_cls']:.4f} box6={train_metrics['loss_box6']:.4f} | val total={val_metrics['loss_total']:.4f} raw={val_metrics['raw_dense_left_recall']:.4f} pre001={val_metrics['pre_nms_left_recall']:.4f} deploy_left={val_metrics['deployment_left_recall']:.4f} paired={val_metrics['paired_coverage']:.4f} precision={val_metrics['paired_precision']:.4f} pairs={val_metrics['post_nms_pairs']:.0f} plateau={detector_plateau.plateau_counter}")
         if "loss_left_iou" in train_metrics:
             log(f"epoch {epoch} unweighted left IoU loss train={train_metrics['loss_left_iou']:.4f} val={val_metrics['loss_left_iou']:.4f}")
+            log(f"epoch {epoch} unweighted right IoU loss train={train_metrics['loss_right_iou']:.4f} val={val_metrics['loss_right_iou']:.4f}")
         if "car_supervision_counts" in train_metrics:
             log(f"epoch {epoch} car-supervision {json.dumps(train_metrics['car_supervision_counts'])}")
         if "car_deployment_score_040" in val_metrics:

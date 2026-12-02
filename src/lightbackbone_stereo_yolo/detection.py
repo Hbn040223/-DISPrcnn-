@@ -280,12 +280,15 @@ def anchorfree_detection_loss(
     one_to_one_quality: Tensor | None = None,
     one_to_one_score_target: str = "floor",
     left_iou_weight: float = 0.,
+    right_iou_weight: float = 0.,
 ) -> dict[str, Tensor]:
     """Regress left and paired coordinates on their own valid points in split mode."""
     from .geometry import decode_anchorfree_boxes6, pair_boxes_to_lr
 
     if not 0 <= left_iou_weight < float("inf"):
         raise ValueError("left IoU loss weight must be finite and nonnegative")
+    if not 0 <= right_iou_weight < float("inf"):
+        raise ValueError("right IoU loss weight must be finite and nonnegative")
     labels = targets["labels"]
     positive = labels == 1
     active = labels >= 0
@@ -319,7 +322,7 @@ def anchorfree_detection_loss(
         loss_obj = positive_bce + negative_bce
     loss_cls = F.cross_entropy(predictions["class_logits"][positive], targets["classes"][positive]) if positive.any() else predictions["class_logits"].sum() * 0
     if not paired_valid.any():
-        loss_left = loss_disp = loss_width = loss_pair_iou = loss_left_iou = zero
+        loss_left = loss_disp = loss_width = loss_pair_iou = loss_left_iou = loss_right_iou = zero
     else:
         predicted = predictions["box6"][paired_valid]
         expected = targets["box6"][paired_valid].to(dtype=predicted.dtype)
@@ -329,17 +332,20 @@ def anchorfree_detection_loss(
         decoded_prediction = decode_anchorfree_boxes6(
             predicted, locations[paired_valid], right_offset_mode=right_offset_mode,
         )
-        if right_offset_mode == "signed":
+        if "matched_boxes6" in targets:
             decoded_target = targets["matched_boxes6"][paired_valid].to(decoded_prediction)
-            if not torch.isfinite(decoded_prediction).all():
-                raise FloatingPointError("non-finite decoded anchor-free training box")
         else:
-            decoded_target = decode_anchorfree_boxes6(expected, locations[paired_valid])
+            # Ground truth must retain signed offsets even for a legacy prediction head.
+            decoded_target = decode_anchorfree_boxes6(expected, locations[paired_valid], right_offset_mode="signed")
+        if not torch.isfinite(decoded_prediction).all():
+            raise FloatingPointError("non-finite decoded anchor-free training box")
         pred_left, pred_right = pair_boxes_to_lr(decoded_prediction)
         target_left, target_right = pair_boxes_to_lr(decoded_target)
         left_iou = _elementwise_iou(pred_left, target_left)
+        right_iou = _elementwise_iou(pred_right, target_right)
         loss_left_iou = 1. - left_iou.mean()
-        loss_pair_iou = 1. - torch.minimum(left_iou, _elementwise_iou(pred_right, target_right)).mean()
+        loss_right_iou = 1. - right_iou.mean()
+        loss_pair_iou = 1. - torch.minimum(left_iou, right_iou).mean()
     if box_supervision_mode == "split_left" and (left_valid & ~paired_valid).any():
         # Preserve the original paired loss calculation when the two valid sets match.
         predicted_left = predictions["box6"][left_valid, :4]
@@ -348,6 +354,8 @@ def anchorfree_detection_loss(
     loss_box6 = (loss_left + loss_disp + loss_width) / 3. + loss_pair_iou
     if left_iou_weight:
         loss_box6 = loss_box6 + left_iou_weight * loss_left_iou
+    if right_iou_weight:
+        loss_box6 = loss_box6 + right_iou_weight * loss_right_iou
     return {
         "loss_obj": loss_obj,
         "loss_cls": loss_cls,
@@ -357,7 +365,55 @@ def anchorfree_detection_loss(
         "loss_right_width": loss_width.detach(),
         "loss_pair_iou": loss_pair_iou.detach(),
         "loss_left_iou": loss_left_iou.detach(),
+        "loss_right_iou": loss_right_iou.detach(),
     }
+
+
+def paired_quality_calibration_loss(
+    predictions: dict[str, Tensor], locations: Tensor, boxes6: Tensor, classes: Tensor, *,
+    image_hw: tuple[int, int], right_offset_mode: str, ignore_mask: Tensor | None = None,
+) -> dict[str, Tensor]:
+    """Calibrate frozen decoded boxes, including partial boxes outside assignment scales."""
+    from .geometry import decode_anchorfree_boxes6, pair_boxes_to_lr
+
+    logits = predictions["objectness"].reshape(-1)
+    height, width = image_hw
+    if min(image_hw) <= 0 or (ignore_mask is not None and ignore_mask.shape != image_hw):
+        raise ValueError("quality calibration requires an image-aligned ignore mask")
+    with torch.no_grad():
+        boxes6 = boxes6.to(locations)
+        classes = classes.to(device=locations.device, dtype=torch.long)
+        decoded = decode_anchorfree_boxes6(predictions["box6"].detach(), locations,
+                                           right_offset_mode=right_offset_mode)
+        finite = torch.isfinite(decoded).all(1)
+        decoded = torch.where(finite[:, None], decoded, torch.zeros_like(decoded))
+        valid_truth = torch.isfinite(boxes6).all(1) & ((boxes6[:, 2:4] - boxes6[:, :2]) > 0).all(1)
+        paired = valid_truth & (boxes6[:, 5] > boxes6[:, 4])
+        quality = logits.new_zeros(logits.shape)
+        if paired.any():
+            left, right = pair_boxes_to_lr(decoded)
+            target_left, target_right = pair_boxes_to_lr(boxes6[paired])
+            joint = torch.minimum(_iou(left, target_left), _iou(right, target_right))
+            same_class = predictions["class_logits"].detach().argmax(1)[:, None] == classes[paired][None, :]
+            quality = (joint * same_class).amax(1).clamp(0, 1)
+        x, y = locations[:, 0], locations[:, 1]
+        active = torch.isfinite(logits) & (x >= 0) & (x < width) & (y >= 0) & (y < height)
+        if ignore_mask is not None:
+            ignored = ignore_mask.to(device=locations.device, dtype=torch.bool)[
+                y.long().clamp(0, height - 1), x.long().clamp(0, width - 1)]
+            active &= ~ignored
+        left_only = boxes6[valid_truth & ~paired, :4]
+        inside_unknown = ((locations[:, None, :2] >= left_only[None, :, :2])
+                          & (locations[:, None, :2] <= left_only[None, :, 2:])).all(2).any(1)
+        active &= ~inside_unknown | (quality >= .5)
+        positive = active & (quality >= .5)
+        negative = active & ~positive
+    positive_loss = F.binary_cross_entropy_with_logits(logits[positive], quality[positive], reduction="sum")
+    positive_loss = positive_loss / positive.sum().clamp_min(1)
+    negative_loss = F.binary_cross_entropy_with_logits(logits[negative], quality[negative], reduction="none")
+    keep = min(negative_loss.numel(), max(128, 16 * int(positive.sum())))
+    loss = positive_loss + negative_loss.topk(keep).values.sum() / max(keep, 1)
+    return {"loss_obj": loss, "quality_positive_pairs": positive.sum().detach()}
 
 
 def anchorfree_prediction_scores(predictions: dict[str, Tensor]) -> tuple[Tensor, Tensor]:

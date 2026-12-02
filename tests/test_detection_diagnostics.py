@@ -9,6 +9,14 @@ sys.path.insert(0,str(ROOT/"src"))
 from lightbackbone_stereo_yolo.training_metrics import analyze_paired_detections
 
 
+def test_right_offset_error_uses_horizontal_box_centers_when_left_width_changes():
+    target = torch.tensor([[10., 20., 50., 60., 0., 40.]])
+    prediction = torch.tensor([[8., 20., 52., 60., 2., 42.]])
+    result = analyze_paired_detections(prediction, target, torch.tensor([.9]))
+    # Left centers are both 30. Right centers change 20 -> 22, so disparity changes 10 -> 8.
+    assert result["dR_error_signed"] == [-2.]
+
+
 class DetectionDiagnosticTest(unittest.TestCase):
     def test_left_hit_with_wrong_right_box_is_separated_from_formal_pair_coverage(self):
         targets=torch.tensor([[0.,0.,20.,20.,-10.,10.]])

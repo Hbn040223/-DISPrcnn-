@@ -292,8 +292,8 @@ def analyze_paired_detections(predictions: Tensor, targets: Tensor, scores: Tens
     _, target_right = pair_boxes_to_lr(target)
     right_iou = _pairwise_iou(predicted_right, target_right).diag()
     result["right_pass_given_left_count"] = int((right_iou >= minimum_quality).sum().item())
-    predicted_dr = (predicted[:, :2].sum(1) * .5) - ((predicted[:, 4] + predicted[:, 5]) * .5)
-    target_dr = (target[:, :2].sum(1) * .5) - ((target[:, 4] + target[:, 5]) * .5)
+    predicted_dr = ((predicted[:, 0] + predicted[:, 2]) * .5) - ((predicted[:, 4] + predicted[:, 5]) * .5)
+    target_dr = ((target[:, 0] + target[:, 2]) * .5) - ((target[:, 4] + target[:, 5]) * .5)
     result["dR_error_signed"] = (predicted_dr - target_dr).detach().cpu().tolist()
     result["wR_error_signed"] = ((predicted[:, 5] - predicted[:, 4]) - (target[:, 5] - target[:, 4])).detach().cpu().tolist()
     return result

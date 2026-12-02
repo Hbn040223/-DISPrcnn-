@@ -1,6 +1,7 @@
 """Camera-pair validity must not erase visible car supervision."""
 from pathlib import Path
 import tempfile
+import sys
 from types import SimpleNamespace
 import unittest
 
@@ -9,6 +10,7 @@ from PIL import Image
 import torch
 from torch import nn
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from lightbackbone_stereo_yolo.anchorfree_training import (
     build_anchorfree_detection_targets,
     training_forward_anchorfree,
@@ -19,6 +21,27 @@ from lightbackbone_stereo_yolo.detection import DenseStereoPredictions, anchorfr
 
 
 class CarSupervisionRepairTest(unittest.TestCase):
+    def test_visible_right_audit_keeps_left_only_cars_and_other_class_labels(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            instance = np.zeros((16, 40), dtype=np.uint16)
+            instance[2:9, 2:10] = 1
+            instance[2:9, 20:32] = 2
+            disparity = np.zeros_like(instance)
+            disparity[4, 5] = 256
+            disparity[2:9, 20:32] = 256
+            paths = tuple(root / name for name in ("l.png", "r.png", "inst.png", "disp.png", "ignore.png"))
+            for path, array in zip(paths, (instance, instance, instance, disparity, np.zeros_like(instance))):
+                Image.fromarray(array).save(path)
+            anns = tuple(KittiManifestRecord("frame", *paths, category, value, (0., 0., 1., 1.))
+                         for category, value in ((26, 1), (24, 2)))
+            sample = KittiFrameDataset([KittiFrameRecord("frame", *paths, anns)], {24: 0, 26: 1},
+                                       load_images=False, right_box_mode="visible_width8")[0]
+            self.assertEqual(sample["detection_classes"].tolist(), [1, 0])
+            self.assertEqual(sample["classes"].tolist(), [0])
+            self.assertEqual(sample["detection_boxes6"][0].tolist(), [2., 2., 9., 8., 5.5, 5.5])
+            self.assertFalse(sample["detection_ignore_mask"][4, 24])
+
     def test_dataset_retains_left_only_cars_and_ignores_other_classes(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

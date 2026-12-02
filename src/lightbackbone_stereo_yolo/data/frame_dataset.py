@@ -148,9 +148,10 @@ class KittiFrameDataset(Dataset):
         masks: list[Tensor] = []
         classes: list[int] = []
         detection_boxes: list[Tensor] = []
-        detection_ignore = ignore.clone() if self.repair_car_supervision else None
+        detection_classes: list[int] = []
+        detection_ignore = ignore.clone() if self.repair_car_supervision or right_hw is not None else None
         for annotation in record.annotations:
-            if detection_ignore is not None and annotation.category_id != 26:
+            if self.repair_car_supervision and annotation.category_id != 26:
                 detection_ignore |= instance == annotation.instance_value
                 continue
             if annotation.category_id not in self.class_mapping:
@@ -181,8 +182,10 @@ class KittiFrameDataset(Dataset):
                     # Equal right edges denote a left-only target. The existing
                     # paired-regression mask rejects this zero-width sentinel.
                     detection_boxes.append(torch.cat((left, left[[0, 2]].mean().repeat(2))))
+                    detection_classes.append(self.class_mapping[annotation.category_id])
                     continue
                 detection_boxes.append(boxes6)
+                detection_classes.append(self.class_mapping[annotation.category_id])
             if boxes6 is None:
                 continue
             boxes.append(boxes6)
@@ -209,7 +212,7 @@ class KittiFrameDataset(Dataset):
         }
         if detection_ignore is not None:
             sample["detection_boxes6"] = torch.stack(detection_boxes) if detection_boxes else disparity.new_empty((0, 6))
-            sample["detection_classes"] = torch.full((len(detection_boxes),), self.class_mapping[26], dtype=torch.long)
+            sample["detection_classes"] = torch.tensor(detection_classes, dtype=torch.long)
             sample["detection_ignore_mask"] = detection_ignore
         if right_hw is not None:
             sample["right_box_audit"] = right_box_audit

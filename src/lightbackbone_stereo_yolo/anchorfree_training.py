@@ -413,6 +413,7 @@ def training_forward_anchorfree(
     assignment_mode: str = "legacy",
     box_supervision_mode: str = "joint",
     left_iou_weight: float = 0.,
+    right_iou_weight: float = 0.,
     one_to_one_rank_weight: float = 0.,
     one_to_one_score_target: str = "floor",
     one_to_one_assignment_mode: str = "legacy",
@@ -451,6 +452,7 @@ def training_forward_anchorfree(
         right_offset_mode=right_offset_mode,
         box_supervision_mode=box_supervision_mode,
         left_iou_weight=left_iou_weight,
+        right_iou_weight=right_iou_weight,
     )
     sparse_metrics = {}
     if sparse is not None:
@@ -472,6 +474,7 @@ def training_forward_anchorfree(
             box_supervision_mode=box_supervision_mode, one_to_one_quality=quality,
             one_to_one_score_target=one_to_one_score_target,
             left_iou_weight=left_iou_weight,
+            right_iou_weight=right_iou_weight,
         )
         rank_loss = None
         if one_to_one_rank_weight:
@@ -505,6 +508,7 @@ def training_forward_anchorfree(
             "loss_left": detection["loss_left"], "loss_disparity": detection["loss_disparity"],
             "loss_right_width": detection["loss_right_width"], "loss_pair_iou": detection["loss_pair_iou"],
             "loss_left_iou": detection["loss_left_iou"],
+            "loss_right_iou": detection["loss_right_iou"],
             "loss_mask": zero, "loss_disp": zero, "loss_total": detection_weight * loss_detector, "metrics": metrics, **sparse_metrics,
         }
 
@@ -529,6 +533,7 @@ def training_forward_anchorfree(
         "loss_left": detection["loss_left"], "loss_disparity": detection["loss_disparity"],
         "loss_right_width": detection["loss_right_width"], "loss_pair_iou": detection["loss_pair_iou"],
         "loss_left_iou": detection["loss_left_iou"],
+        "loss_right_iou": detection["loss_right_iou"],
         "loss_mask": loss_mask, "loss_disp": loss_disp, "loss_total": total, "metrics": metrics, **sparse_metrics,
     }
 

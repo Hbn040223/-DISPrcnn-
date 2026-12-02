@@ -2,6 +2,52 @@
 
 This release contains the trained **fixed_56** instance disparity model. The stereo YOLO26 head emits linked left and right boxes. Shared LightStereo features feed a fixed 56×56 P2 grid per box pair. The local disparity head uses 33 residual bins (Dmax = 16). Left P3 and P4 supply context on 28×28 and 14×14 grids.
 
+## Detector repair training
+
+`scripts/train_detector_repair.py` runs controlled experiments on a complete published checkpoint.
+The current short runs have not produced a replacement that both preserves near-Car
+recall and reduces low-quality pairs. Keep the original deployment weights; see
+[the measured results](docs/detector_repair_2026-12-02.md).
+The `right-box` stage updates the last layer's right-center and right-width outputs, uses signed offsets,
+and adds independent right-box IoU supervision. Ground-truth right boxes retain their true
+coordinates in both legacy and signed loss modes. The `quality` stage updates deployed
+objectness predictors with `min(IoU_left, IoU_right)` targets. Each stage preserves the
+encoder, PAN, shared prediction stems, left-box outputs, class predictors, Mask and iDisp weights.
+
+```bash
+python scripts/train_detector_repair.py --stage right-box \
+  --weights outputs/v2-050/formal/best_r2.pt \
+  --openstereo-source /path/to/OpenStereo --dataset-root /path/to/KITTI2015 \
+  --train-json /path/to/train.json --val-json /path/to/val.json \
+  --right-box-mode visible_width8 \
+  --steps 480 --output-dir outputs/detector-repair/right-box
+
+# Separate scoring experiment; evaluate before using the resulting weights.
+python scripts/train_detector_repair.py --stage quality \
+  --weights outputs/detector-repair/right-box/step-000480.pt \
+  --openstereo-source /path/to/OpenStereo --dataset-root /path/to/KITTI2015 \
+  --train-json /path/to/train.json --val-json /path/to/val.json \
+  --steps 480 --output-dir outputs/detector-repair/quality
+```
+
+Checkpoints use the existing `scripts/infer.py --weights` entry point and store the
+decoder mode explicitly. `run.json` records source and weight hashes, frame order and
+trainable parameters. `evaluation.json` reports detector validation for the original
+decoder, the repair decoder before training, and the trained model. The usual near10
+evaluation additionally checks foreground disparity, distance filtering, near-Car
+recall and false positives. All measured gains require the corresponding held-out
+evaluation. The default optimizer is AdamW at `1e-4`, weight decay `1e-4`, seed 17.
+`--right-box-mode visible_width8` audits training projections and retains an unusable
+right projection as a left-only detection target, including its original class.
+Validation keeps the published target geometry. `--rank-weight` enables the existing
+same-target ranking loss for a separate quality-calibration comparison.
+`--quality-targets decoded` instead calibrates every decoded pair against its best
+same-class bilateral IoU, including partial boxes ignored by scale assignment.
+This experimental mode protects annotated ignore regions, left-only targets and
+image padding. It keeps all box predictions fixed and cannot be combined with
+winner ranking. Compare recall and false positives before selecting a checkpoint
+or changing the deployment score threshold.
+
 ## Checkpoint
 
 **models/stereo-yolo26-fixed56-seed17-e20.pt** carries the full network state from seed 17, epoch 20. LightStereo features, stereo detections, and the Mask head use frozen B2a weights. The local iDisp head was trained on KITTI. The bundle serves inference and contains no optimizer state. Verify it from the repository root with `sha256sum -c models/SHA256SUMS`.
