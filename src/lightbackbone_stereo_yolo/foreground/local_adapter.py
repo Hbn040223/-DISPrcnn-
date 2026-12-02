@@ -8,6 +8,56 @@ from torch.nn import functional as F
 from .contracts import ImageGeometry, RoiGeometry
 
 
+def make_local_crop(boxes: Tensor, shifts: Tensor, image_hw: tuple[int, int], *, margin=16., grid_size=56):
+    """Retain coarse right shifts without falsely clamping both crop origins together."""
+    from ..roi import CropMetadata
+    if boxes.ndim != 2 or boxes.shape[1] != 4 or shifts.shape != (len(boxes),):
+        raise ValueError("left boxes and coarse shifts must align")
+    if not torch.isfinite(boxes).all() or not torch.isfinite(shifts).all() or (boxes[:, 2:] <= boxes[:, :2]).any():
+        raise ValueError("finite positive left boxes and finite shifts required")
+    if min(image_hw) <= 0 or margin < 0 or grid_size < 1:
+        raise ValueError("invalid local crop configuration")
+    height, width = image_hw
+    crop_width = (boxes[:, 2] - boxes[:, 0] + 2 * margin).clamp_max(width)
+    crop_height = (boxes[:, 3] - boxes[:, 1] + 2 * margin).clamp_max(height)
+    left = torch.minimum((boxes[:, 0] - margin).clamp_min(0), width - crop_width)
+    top = torch.minimum((boxes[:, 1] - margin).clamp_min(0), height - crop_height)
+    size = torch.full_like(shifts, grid_size, dtype=torch.long)
+    return CropMetadata(left, left - shifts, crop_width, top, crop_height, size, size,
+                        stride=4, fixed_size=grid_size)
+
+
+def crop_geometry(crop) -> RoiGeometry:
+    if crop.fixed_size is None:
+        raise ValueError("foreground v2 first probe requires a fixed local grid")
+    return RoiGeometry(torch.stack((crop.c_l, crop.c_r, crop.y0, crop.c, crop.h_crop), 1),
+                       (crop.fixed_size, crop.fixed_size))
+
+
+def local_matching_validity(disparity_raw: Tensor, has_match: Tensor, foreground: Tensor,
+                             geometry: RoiGeometry, image_hw: tuple[int, int], calibration) -> Tensor:
+    if disparity_raw.shape != has_match.shape or foreground.shape != has_match.shape:
+        raise ValueError("matching and foreground masks must align with disparity")
+    if has_match.dtype != torch.bool or foreground.dtype != torch.bool:
+        raise ValueError("boolean matching and foreground validity required")
+    left, _ = grid_centres(geometry)
+    left = left.to(disparity_raw)
+    height, width = image_hw
+    right_x = left[..., 0] - disparity_raw
+    physical = ((left[..., 0] >= 0) & (left[..., 0] < width) & (left[..., 1] >= 0)
+                & (left[..., 1] < height) & (right_x >= 0) & (right_x < width))
+    return (foreground & has_match & physical & torch.isfinite(disparity_raw)
+            & (disparity_raw - calibration.delta_cx_px > 0))
+
+
+def gt_search_support(disparity_raw_gt: Tensor, geometry: RoiGeometry, dmax_roi: int) -> Tensor:
+    windows = geometry.windows.to(disparity_raw_gt)
+    offset = (windows[:, 0] - windows[:, 1])[:, None, None]
+    scale = (windows[:, 3] / geometry.grid_hw[1])[:, None, None]
+    residual = (disparity_raw_gt - offset) / scale
+    return torch.isfinite(residual) & (residual.abs() <= dmax_roi)
+
+
 def restore_raw_disparity(disparity_roi: Tensor, roi: RoiGeometry) -> Tensor:
     if disparity_roi.shape != (len(roi.windows), *roi.grid_hw):
         raise ValueError("local disparity must align with ROI geometry")
