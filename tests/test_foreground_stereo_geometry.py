@@ -84,3 +84,13 @@ def test_synthetic_translation_has_original_pixel_error_below_one_e_minus_four()
     roi = RoiGeometry(torch.tensor([[40., 20., 0., 112., 56.]]), (56, 56))
     disparity = restore_raw_disparity(torch.full((1, 56, 56), 2.125), roi)
     assert (disparity - 24.25).abs().max().item() <= 1e-4
+
+
+def test_validated_roi_selection_keeps_geometry_without_revalidation_side_effects():
+    from lightbackbone_stereo_yolo.foreground.contracts import RoiGeometry
+    geometry = RoiGeometry(torch.tensor([[0., -6., 0., 8., 4.], [20., 10., 0., 8., 4.]]), (56, 56))
+    selected = geometry.select(1)
+    assert selected.windows.tolist() == [[20., 10., 0., 8., 4.]]
+    assert selected.grid_hw == (56, 56)
+    with pytest.raises(IndexError):
+        geometry.select(2)

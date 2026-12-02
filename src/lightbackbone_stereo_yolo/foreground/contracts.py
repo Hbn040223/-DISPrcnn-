@@ -83,6 +83,15 @@ class RoiGeometry:
         if (self.windows[:, 3:] <= 0).any():
             raise ValueError("ROI width and height must be positive")
 
+    def select(self, index: int):
+        """A row of an already validated batch inherits its invariants without GPU scalar reads."""
+        if not isinstance(index, int) or not 0 <= index < len(self.windows):
+            raise IndexError("ROI row outside batch")
+        selected = object.__new__(RoiGeometry)
+        object.__setattr__(selected, "windows", self.windows[index:index + 1])
+        object.__setattr__(selected, "grid_hw", self.grid_hw)
+        return selected
+
 
 @dataclass(frozen=True)
 class StereoFrame:
