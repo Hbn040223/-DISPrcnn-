@@ -38,3 +38,17 @@ def test_aa_comparison_detects_lost_instance_and_disparity_changes_with_nan_igno
     assert report["exact"] is False
     assert report["fields"]["ids"]["shape_equal"] is False
     assert report["fields"]["disparity"]["max_abs_difference"] == 1.
+
+
+def test_module_intervals_count_real_calls_and_remove_hooks_on_exit():
+    from lightbackbone_stereo_yolo.foreground.probes import ModuleIntervals
+    layer = torch.nn.ReLU()
+    with ModuleIntervals({"mask": layer}, torch.device("cpu")) as intervals:
+        layer(torch.tensor([-1., 2.]))
+        layer(torch.tensor([3.]))
+    summary = intervals.summary()
+    assert summary["mask"]["calls"] == 2
+    assert summary["mask"]["host_wall_ms"] >= 0
+    assert summary["mask"]["cuda_stream_ms"] is None
+    layer(torch.tensor([4.]))
+    assert intervals.summary()["mask"]["calls"] == 2

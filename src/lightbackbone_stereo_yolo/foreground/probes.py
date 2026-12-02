@@ -1,6 +1,7 @@
 """Controlled preparation and comparisons shared by C0/COST0 acquisition."""
 from __future__ import annotations
 
+from time import perf_counter
 import numpy as np
 import torch
 from torch.nn import functional as F
@@ -40,3 +41,48 @@ def compare_snapshots(reference: dict, candidate: dict) -> dict:
                    if equal_shape and finite.any() else None)
         fields[key] = dict(shape_equal=bool(equal_shape), exact=bool(exact), max_abs_difference=maximum)
     return dict(exact=all(row["exact"] for row in fields.values()), fields=fields)
+
+
+class ModuleIntervals:
+    """Scoped module-call intervals; CUDA stream spans include waits, not just kernel work."""
+
+    def __init__(self, modules: dict, device):
+        self.modules, self.device = modules, device
+        self.handles, self.rows = [], {name: [] for name in modules}
+
+    def __enter__(self):
+        for name, module in self.modules.items():
+            stack = []
+
+            def before(_module, _args, name=name, stack=stack):
+                events = None
+                if self.device.type == "cuda":
+                    events = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
+                    events[0].record(torch.cuda.current_stream(self.device))
+                stack.append((perf_counter(), events))
+
+            def after(_module, _args, _result, name=name, stack=stack):
+                start, events = stack.pop()
+                if events is not None:
+                    events[1].record(torch.cuda.current_stream(self.device))
+                self.rows[name].append(((perf_counter() - start) * 1000, events))
+
+            self.handles.extend((module.register_forward_pre_hook(before),
+                                 module.register_forward_hook(after, always_call=True)))
+        return self
+
+    def __exit__(self, *_):
+        for handle in self.handles:
+            handle.remove()
+
+    def summary(self):
+        result = {}
+        for name, values in self.rows.items():
+            spans = []
+            for wall, events in values:
+                if events is not None:
+                    events[1].synchronize()
+                    spans.append(events[0].elapsed_time(events[1]))
+            result[name] = dict(calls=len(values), host_wall_ms=sum(v[0] for v in values),
+                                cuda_stream_ms=sum(spans) if self.device.type == "cuda" else None)
+        return result

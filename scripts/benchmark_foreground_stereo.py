@@ -40,7 +40,7 @@ def main():
     import numpy as np
     from PIL import Image
     import torch
-    from lightbackbone_stereo_yolo.foreground.probes import prepare_official_tensor, compare_snapshots
+    from lightbackbone_stereo_yolo.foreground.probes import prepare_official_tensor, compare_snapshots, ModuleIntervals
     from infer import load_published_model
     from benchmark_edge_stream import infer_frame
     from diagnose_pred_roi import _rectified_calibration
@@ -149,19 +149,6 @@ def main():
             return 0 if all(r["exact"] for r in comparisons) else 1
 
         # Reuse the existing synchronous stage instrumentation for REF, preserving its original nesting.
-        model, bundle = new_reference()
-        for _ in range(2):
-            infer_frame(model, get_frame(stereo_rows[0], calibration), bundle["normalization"], device, "fp32")
-        measurements = []
-        for row in stereo_rows:
-            start = perf_counter()
-            _, _, timing = infer_frame(model, get_frame(row, calibration), bundle["normalization"], device,
-                                        "fp32", trace=True, stage_timing=True)
-            measurements.append(dict(arm="REF-050", frame_id=row["canonical_frame_id"],
-                                      service_ms=(perf_counter() - start) * 1000, timings=timing))
-            print("COST0 REF", row["canonical_frame_id"], flush=True)
-        del model
-        torch.cuda.empty_cache()
         if args.weights_seg is None or args.weights_det is None:
             raise ValueError("components requires both fixed official checkpoints")
         from ultralytics import YOLO, __version__
@@ -172,21 +159,45 @@ def main():
                 ("COST-SEG-640", args.weights_seg, "long640"),
                 ("COST-DET-NATIVE", args.weights_det, "native"))
         official_config = dict(nms=False, conf=.25, max_det=300, verbose=False, save=False,
-                               half=False, retina_masks=False, device=str(device), rect=False)
+                               half=False, retina_masks=False, device=str(device), rect=False,
+                               classes=[0, 1, 2, 3, 5, 7])
+        model, bundle = new_reference()
+        for _ in range(2):
+            infer_frame(model, get_frame(stereo_rows[0], calibration), bundle["normalization"], device, "fp32")
+        official_models = {str(path): YOLO(str(path)) for path in (args.weights_seg, args.weights_det)}
+        asset_hashes = {str(path): file_sha256(path) for path in (args.weights_seg, args.weights_det)}
         for arm, weights, input_mode in arms:
-            official = YOLO(str(weights))
+            official = official_models[str(weights)]
             tensor, _ = prepare_official_tensor(np.asarray(next(iter(frames.values()))[0]), input_mode)
             tensor = tensor.to(device)
             for _ in range(2):
                 official.predict(tensor, imgsz=tuple(tensor.shape[-2:]), **official_config)
             torch.cuda.synchronize(device)
-            for row in rows:
+        measurements = []
+        # Interleave conditions on each decoded frame so changing co-tenancy is visible rather than
+        # being mistaken for the architecture difference. Object rows have no legacy REF protocol.
+        for row in rows:
+            if row["dataset"] == "KITTI_Stereo2015":
+                torch.cuda.synchronize(device)
+                start = perf_counter()
+                with ModuleIntervals({"original_mask_head": model.instance_head.mask}, device) as intervals:
+                    _, _, timing = infer_frame(model, get_frame(row, calibration), bundle["normalization"], device,
+                                                "fp32", trace=True, stage_timing=True)
+                measurements.append(dict(arm="REF-050", dataset=row["dataset"], frame_id=row["canonical_frame_id"],
+                    service_ms=(perf_counter() - start) * 1000, timings=timing, module_intervals=intervals.summary()))
+            for arm, weights, input_mode in arms:
+                official = official_models[str(weights)]
                 torch.cuda.synchronize(device)
                 start = perf_counter()
                 rgb = np.asarray(frames[row["dataset"], row["canonical_frame_id"]][0])
                 tensor, geometry = prepare_official_tensor(rgb, input_mode)
                 tensor = tensor.to(device)
-                result = official.predict(tensor, imgsz=tuple(tensor.shape[-2:]), **official_config)[0]
+                head = official.predictor.model.model.model[-1]
+                modules = {"official_head_inclusive": head}
+                if hasattr(head, "proto"):
+                    modules["official_mask_prototype"] = head.proto
+                with ModuleIntervals(modules, device) as intervals:
+                    result = official.predict(tensor, imgsz=tuple(tensor.shape[-2:]), **official_config)[0]
                 head = official.predictor.model.model.model[-1]
                 actual_head = "one_to_one" if head.end2end else "one_to_many"
                 if actual_head != "one_to_one":
@@ -194,37 +205,41 @@ def main():
                 boxes = result.boxes.data.cpu()
                 masks = None if result.masks is None else result.masks.cpu()
                 torch.cuda.synchronize(device)
-                elapsed = (perf_counter() - start) * 1000
                 original_boxes = boxes[:, :4].clone()
                 original_boxes[:, (0, 2)] /= geometry.scale_xy[0]
                 original_boxes[:, (1, 3)] /= geometry.scale_xy[1]
                 original_boxes[:, (0, 2)].clamp_(0, rgb.shape[1])
                 original_boxes[:, (1, 3)].clamp_(0, rgb.shape[0])
-                item = dict(arm=arm, dataset=row["dataset"], frame_id=row["canonical_frame_id"],
-                    service_ms=elapsed, input_nchw=list(tensor.shape), geometry=asdict(geometry),
-                    requested_head="one_to_one", actual_head=actual_head, ultralytics=__version__,
-                    weights_sha256=file_sha256(weights), task_incomplete=arm == "COST-DET-NATIVE",
-                    classes=boxes[:, 5].tolist(), scores=boxes[:, 4].tolist(), boxes_original=original_boxes.tolist(),
-                    prediction_count=len(boxes), capacity_reached=len(boxes) >= 300,
-                    framework_speed_ms=result.speed, quality_status="unverified_until_RA0_label_and_mask_audit",
-                    mask_kind="binary" if masks is not None else None,
-                    mask_storage="box_local" if masks is not None and hasattr(masks, "local") else "dense_binary",
-                    mask_shape=list(masks.shape) if masks is not None else None)
-                measurements.append(item)
                 arrays = dict(boxes_original=original_boxes.numpy(), boxes_model=boxes.numpy())
                 if masks is not None:
                     crops = list(masks.crops())
                     arrays["mask_crops_xyxy"] = np.asarray([xyxy for xyxy, _ in crops])
                     arrays.update({"mask_" + str(i): np.asarray(mask) for i, (_, mask) in enumerate(crops)})
+                elapsed = (perf_counter() - start) * 1000
+                item = dict(arm=arm, dataset=row["dataset"], frame_id=row["canonical_frame_id"],
+                    service_ms=elapsed, input_nchw=list(tensor.shape), geometry=asdict(geometry),
+                    requested_head="one_to_one", actual_head=actual_head, ultralytics=__version__,
+                    weights_sha256=asset_hashes[str(weights)], task_incomplete=arm == "COST-DET-NATIVE",
+                    classes=boxes[:, 5].tolist(), scores=boxes[:, 4].tolist(), boxes_original=original_boxes.tolist(),
+                    prediction_count=len(boxes), capacity_reached=len(boxes) >= 300,
+                    capacity_truncation_status="unverified_before_class_and_empty_mask_filter",
+                    selected_source_classes=official_config["classes"],
+                    framework_speed_ms=result.speed, module_intervals=intervals.summary(),
+                    quality_status="unverified_until_RA0_label_and_mask_audit",
+                    mask_kind="binary" if masks is not None else None,
+                    mask_storage="box_local" if masks is not None and hasattr(masks, "local") else "dense_binary",
+                    mask_shape=list(masks.shape) if masks is not None else None)
+                measurements.append(item)
                 np.savez_compressed(output_dir / (arm + "-" + row["dataset"] + "-" + row["canonical_frame_id"] + ".npz"), **arrays)
                 print(arm, row["canonical_frame_id"], len(boxes), round(elapsed, 2), flush=True)
-            del official
-            torch.cuda.empty_cache()
         summaries = {}
         for arm in ("REF-050", *(arm for arm, _, _ in arms)):
             values = [r["service_ms"] for r in measurements if r["arm"] == arm]
             summaries[arm] = dict(samples=len(values), p50_ms=float(np.percentile(values, 50)),
                                    p95_ms=float(np.percentile(values, 95)))
+            same_stereo = [r["service_ms"] for r in measurements if r["arm"] == arm and r["dataset"] == "KITTI_Stereo2015"]
+            summaries[arm]["same_stereo40"] = dict(samples=len(same_stereo),
+                p50_ms=float(np.percentile(same_stereo, 50)), p95_ms=float(np.percentile(same_stereo, 95)))
         write("cost-preflight.json", dict(shared_gpu=True, deployment_acceptance=False,
             quality_acceptance=False, summaries=summaries, rows=measurements, gpu_after=gpu_state(),
             next_step="RA0 offline quality audit; no deployment timing or B/training decision from contended timing"))
