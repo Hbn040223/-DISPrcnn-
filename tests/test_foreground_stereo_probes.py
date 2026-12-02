@@ -52,3 +52,12 @@ def test_module_intervals_count_real_calls_and_remove_hooks_on_exit():
     assert summary["mask"]["cuda_stream_ms"] is None
     layer(torch.tensor([4.]))
     assert intervals.summary()["mask"]["calls"] == 2
+
+
+def test_padded_frontend_boxes_are_clipped_in_original_coordinates():
+    from lightbackbone_stereo_yolo.foreground.contracts import ImageGeometry
+    from lightbackbone_stereo_yolo.foreground.probes import restore_frontend_boxes
+    geometry = ImageGeometry((4, 8), (8, 12), (1., 1.), (1., 2.))
+    boxes = torch.tensor([[-3., 0., 20., 10.]])
+    torch.testing.assert_close(restore_frontend_boxes(boxes, geometry), torch.tensor([[0., 0., 8., 4.]]))
+    torch.testing.assert_close(boxes, torch.tensor([[-3., 0., 20., 10.]]))

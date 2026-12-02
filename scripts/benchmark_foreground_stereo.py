@@ -40,7 +40,7 @@ def main():
     import numpy as np
     from PIL import Image
     import torch
-    from lightbackbone_stereo_yolo.foreground.probes import prepare_official_tensor, compare_snapshots, ModuleIntervals
+    from lightbackbone_stereo_yolo.foreground.probes import prepare_official_tensor, compare_snapshots, ModuleIntervals, restore_frontend_boxes
     from infer import load_published_model
     from benchmark_edge_stream import infer_frame
     from diagnose_pred_roi import _rectified_calibration
@@ -205,11 +205,7 @@ def main():
                 boxes = result.boxes.data.cpu()
                 masks = None if result.masks is None else result.masks.cpu()
                 torch.cuda.synchronize(device)
-                original_boxes = boxes[:, :4].clone()
-                original_boxes[:, (0, 2)] /= geometry.scale_xy[0]
-                original_boxes[:, (1, 3)] /= geometry.scale_xy[1]
-                original_boxes[:, (0, 2)].clamp_(0, rgb.shape[1])
-                original_boxes[:, (1, 3)].clamp_(0, rgb.shape[0])
+                original_boxes = restore_frontend_boxes(boxes[:, :4], geometry)
                 arrays = dict(boxes_original=original_boxes.numpy(), boxes_model=boxes.numpy())
                 if masks is not None:
                     crops = list(masks.crops())

@@ -30,6 +30,16 @@ def prepare_official_tensor(rgb: np.ndarray, input_mode: str):
     return tensor, geometry
 
 
+def restore_frontend_boxes(boxes, geometry: ImageGeometry):
+    restored = boxes.clone()
+    restored[:, :2] = geometry.to_original(restored[:, :2])
+    restored[:, 2:] = geometry.to_original(restored[:, 2:])
+    height, width = geometry.original_hw
+    restored[:, (0, 2)] = restored[:, (0, 2)].clamp(0, width)
+    restored[:, (1, 3)] = restored[:, (1, 3)].clamp(0, height)
+    return restored
+
+
 def compare_snapshots(reference: dict, candidate: dict) -> dict:
     fields = {}
     for key in reference.keys() | candidate.keys():
