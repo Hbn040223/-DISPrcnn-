@@ -3,7 +3,7 @@
   "project_id": "foreground-stereo-ab-20261202",
   "branch": "experiment/foreground-stereo-ab-20261202",
   "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
-  "setup_status": "C0_C1_verified_COST0_shared_probe_complete_RA0_in_progress",
+  "setup_status": "executed_through_RA1_mechanism_stopped_before_deployment",
   "execution_authorized": true,
   "model_source_modified": false,
   "runs_started": [
@@ -28,6 +28,22 @@
       "records": 304,
       "shared_gpu": true,
       "deployment_acceptance": false
+    },
+    {
+      "id": "ra1-040",
+      "route_branch": "experiment/foreground-stereo-route-a-20261203",
+      "remote_root": "/home/huangbining/reproduce/foreground-stereo-ab-20261202/route-a",
+      "runtime_commit": "1ed14e0",
+      "evaluation_commit": "9efa972",
+      "frames": 40,
+      "known_instances": 245,
+      "local_windows": 250,
+      "delivered_instances": 244,
+      "instance_failures": 1,
+      "training": false,
+      "export": false,
+      "shared_gpu": true,
+      "final_acceptance": false
     }
   ],
   "full_field_of_view": true,
@@ -124,7 +140,7 @@
     },
     {
       "id": "C1-common-contracts",
-      "status": "implemented_and_unit_verified",
+      "status": "implemented_and_unit_verified_293_common_tests",
       "question": "foreground-disparity-v2 output ledger and original-pixel geometry; synthetic tests only."
     },
     {
@@ -135,19 +151,22 @@
     },
     {
       "id": "RA-official-complete-frontend",
-      "status": "RA0_offline_evaluation_in_progress",
+      "status": "RA0_RA1_mechanism_completed_not_deployment_candidate",
       "question": "Can full pretrained detection and masks improve the original input bottleneck?",
-      "route_branch": "experiment/foreground-stereo-route-a-20261203"
+      "route_branch": "experiment/foreground-stereo-route-a-20261203",
+      "decision": "Native frontend selected as mechanism probe; original23 left unique23, GT disparity some coverage22; 640 rejected; stereo/latency/data gaps remain."
     },
     {
       "id": "RB-shared-detection-backbone",
-      "status": "proposed_not_started",
-      "question": "Can stereo adaptation preserve frontend ability and reduce cost relative to A?"
+      "status": "not_entered_conditions_unmet",
+      "question": "Can stereo adaptation preserve frontend ability and reduce cost relative to A?",
+      "decision": "Duplicate left encoding not established as dominant; current A final quality/data/speed gates not passed."
     },
     {
       "id": "PERF-LOCAL-missing-control",
-      "status": "conditional_not_started",
-      "question": "Only a profile-identified bottleneck and a previously unanswered controlled change."
+      "status": "no_matching_operator_search_started",
+      "question": "Only a profile-identified bottleneck and a previously unanswered controlled change.",
+      "decision": "Only two measured dataflow/invariant controls; outputs exact on3 frames; no search/window/grid reduction or backend retraining."
     },
     {
       "id": "REF-FULL-same-task-control",
@@ -164,5 +183,12 @@
   },
   "execution_authorization": "User explicitly instructed execution of the supplied Markdown plan in this chat.",
   "common_source_added": true,
-  "execution_report": "EXECUTION.md"
+  "execution_report": "EXECUTION.md",
+  "execution_result": "A_frontend_value_verified_but_quality_speed_data_gates_not_passed",
+  "new_model_route_implemented": true,
+  "old_legacy_model_source_modified": false,
+  "training_started": false,
+  "export_started": false,
+  "board_jobs_started": false,
+  "output_decision": "../../../YOLO26-foreground-stereo-route-a-20261203/docs/foreground-stereo/decision-20261203.json"
 }
