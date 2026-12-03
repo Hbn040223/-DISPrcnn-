@@ -1,0 +1,850 @@
+{
+  "status": "RB0_RB1_mechanism_complete_not_deployment_candidate",
+  "training_source": "cacc246",
+  "evaluation_source": "2320cfa",
+  "protected_a_head": "23d84d4e5b713ad4f554c16dcab693a07c53766d",
+  "a_local_unchanged": true,
+  "a_server_unchanged": true,
+  "training": {
+    "effective_steps": 2000,
+    "attempts": 2000,
+    "skipped_no_supervision": 0,
+    "epochs": 7,
+    "sample_order_sha256": "8d098337e40753d121823471f3c08e484efd76a47a9b81eb1c7e969cc72fe0d2",
+    "frozen_detector_before": "eab79d8e373a305d359d2d08735fdb59d730da273a4353d301d076dad57d4eda",
+    "frozen_detector_after": "eab79d8e373a305d359d2d08735fdb59d730da273a4353d301d076dad57d4eda",
+    "detection_probe_raw_exact": true,
+    "endpoint_sha256": "813be61c83126b176ba1dc1b155be4d5c10460cc9b02a58fde89ec812048dc9f",
+    "elapsed_s": 382.78209860343486,
+    "formal_acceptance": false
+  },
+  "legacy23": {
+    "gt": 23,
+    "left_unique": 23,
+    "some_gt_disparity": 22,
+    "rows": [
+      {
+        "frame_id": "000005_10",
+        "legacy_gt_index": 12,
+        "annotation_ids": [
+          79
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000005_10",
+        "legacy_gt_index": 15,
+        "annotation_ids": [
+          82
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000005_10",
+        "legacy_gt_index": 16,
+        "annotation_ids": [
+          83
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000005_10",
+        "legacy_gt_index": 17,
+        "annotation_ids": [
+          84
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000018_10",
+        "legacy_gt_index": 2,
+        "annotation_ids": [
+          205
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000047_10",
+        "legacy_gt_index": 1,
+        "annotation_ids": [
+          405
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000047_10",
+        "legacy_gt_index": 2,
+        "annotation_ids": [
+          406
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000048_10",
+        "legacy_gt_index": 3,
+        "annotation_ids": [
+          412
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000058_10",
+        "legacy_gt_index": 2,
+        "annotation_ids": [
+          476
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000083_10",
+        "legacy_gt_index": 15,
+        "annotation_ids": [
+          605
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": false
+      },
+      {
+        "frame_id": "000114_10",
+        "legacy_gt_index": 10,
+        "annotation_ids": [
+          1034
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000115_10",
+        "legacy_gt_index": 0,
+        "annotation_ids": [
+          1036
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000118_10",
+        "legacy_gt_index": 5,
+        "annotation_ids": [
+          1084
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000120_10",
+        "legacy_gt_index": 14,
+        "annotation_ids": [
+          1119
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000120_10",
+        "legacy_gt_index": 15,
+        "annotation_ids": [
+          1120
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000126_10",
+        "legacy_gt_index": 9,
+        "annotation_ids": [
+          1206
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000132_10",
+        "legacy_gt_index": 8,
+        "annotation_ids": [
+          1247
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000132_10",
+        "legacy_gt_index": 9,
+        "annotation_ids": [
+          1248
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000152_10",
+        "legacy_gt_index": 17,
+        "annotation_ids": [
+          1520
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000167_10",
+        "legacy_gt_index": 14,
+        "annotation_ids": [
+          1674
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000189_10",
+        "legacy_gt_index": 3,
+        "annotation_ids": [
+          1818
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000197_10",
+        "legacy_gt_index": 4,
+        "annotation_ids": [
+          1871
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      },
+      {
+        "frame_id": "000198_10",
+        "legacy_gt_index": 3,
+        "annotation_ids": [
+          1878
+        ],
+        "left_unique_discovered": true,
+        "some_GT_disparity": true
+      }
+    ],
+    "scope": "historical median-near CAR identity diagnostic, not whole-instance accuracy"
+  },
+  "run": {
+    "frames": 40,
+    "expected": 40,
+    "complete": 40,
+    "failed": 0,
+    "instance_failures": 0,
+    "known_instances": 245,
+    "delivered_instances": 245,
+    "service_p50_ms": 584.6253647468984,
+    "service_p95_ms": 1062.9973059054464,
+    "shared_gpu": true,
+    "queued_stream_acceptance": false,
+    "quality_acceptance": false
+  },
+  "comparison_vs_a": {
+    "vehicle": {
+      "gt": 336,
+      "gt_foreground_pixels": 1406446,
+      "reference_foreground_pixels": 1232069,
+      "candidate_foreground_pixels": 1236103,
+      "reference_associated_gt": 205,
+      "candidate_associated_gt": 205,
+      "unique_candidate_gt": 199,
+      "unique_reference_gt": 199,
+      "candidate_gt_with_valid_disparity": 185,
+      "near_gt": 41,
+      "near_gt_with_valid_disparity": 38,
+      "right_fov_gt_pixels": 634826,
+      "right_unobservable_gt_pixels": 13618,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 648444,
+          "both": 602150,
+          "reference_only": 0,
+          "candidate_only": 1477,
+          "neither": 44817
+        },
+        "reference": {
+          "pixels": 602150,
+          "epe": 2.0916548390710394,
+          "d1": 0.11752719422070912,
+          "p95_abs_error": 5.787105560302734,
+          "coverage": 0.9286075590182036
+        },
+        "candidate": {
+          "pixels": 603627,
+          "epe": 1.9233874904861301,
+          "d1": 0.08269179476729835,
+          "p95_abs_error": 4.869685649871826,
+          "coverage": 0.9308853193182449
+        },
+        "common_reference": {
+          "pixels": 602150,
+          "epe": 2.0916548390710394,
+          "d1": 0.11752719422070912,
+          "p95_abs_error": 5.787105560302734,
+          "coverage": 0.9286075590182036
+        },
+        "common_candidate": {
+          "pixels": 602150,
+          "epe": 1.7789565984602733,
+          "d1": 0.08044175039441999,
+          "p95_abs_error": 4.725651741027832,
+          "coverage": 0.9286075590182036
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 292077,
+          "both": 277534,
+          "reference_only": 0,
+          "candidate_only": 1421,
+          "neither": 13122
+        },
+        "reference": {
+          "pixels": 277534,
+          "epe": 2.9744917828133652,
+          "d1": 0.2041263412771048,
+          "p95_abs_error": 8.530102729797363,
+          "coverage": 0.9502083354731801
+        },
+        "candidate": {
+          "pixels": 278955,
+          "epe": 2.879788444461471,
+          "d1": 0.15248337545482246,
+          "p95_abs_error": 8.128307342529297,
+          "coverage": 0.9550734908945244
+        },
+        "common_reference": {
+          "pixels": 277534,
+          "epe": 2.9744917828133652,
+          "d1": 0.2041263412771048,
+          "p95_abs_error": 8.530102729797363,
+          "coverage": 0.9502083354731801
+        },
+        "common_candidate": {
+          "pixels": 277534,
+          "epe": 2.577067402405024,
+          "d1": 0.14814401118421527,
+          "p95_abs_error": 7.36771297454834,
+          "coverage": 0.9502083354731801
+        }
+      }
+    },
+    "person": {
+      "gt": 29,
+      "gt_foreground_pixels": 16603,
+      "reference_foreground_pixels": 11425,
+      "candidate_foreground_pixels": 11425,
+      "reference_associated_gt": 14,
+      "candidate_associated_gt": 14,
+      "unique_candidate_gt": 14,
+      "unique_reference_gt": 14,
+      "candidate_gt_with_valid_disparity": 9,
+      "near_gt": 2,
+      "near_gt_with_valid_disparity": 0,
+      "right_fov_gt_pixels": 3123,
+      "right_unobservable_gt_pixels": 0,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 3123,
+          "both": 2064,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 1059
+        },
+        "reference": {
+          "pixels": 2064,
+          "epe": 0.5834685111230657,
+          "d1": 0.012596899224806201,
+          "p95_abs_error": 1.4882210493087769,
+          "coverage": 0.6609029779058597
+        },
+        "candidate": {
+          "pixels": 2064,
+          "epe": 1.2378124941227049,
+          "d1": 0.00048449612403100775,
+          "p95_abs_error": 1.975574254989624,
+          "coverage": 0.6609029779058597
+        },
+        "common_reference": {
+          "pixels": 2064,
+          "epe": 0.5834685111230657,
+          "d1": 0.012596899224806201,
+          "p95_abs_error": 1.4882210493087769,
+          "coverage": 0.6609029779058597
+        },
+        "common_candidate": {
+          "pixels": 2064,
+          "epe": 1.2378124941227049,
+          "d1": 0.00048449612403100775,
+          "p95_abs_error": 1.975574254989624,
+          "coverage": 0.6609029779058597
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 3,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 3
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        }
+      }
+    },
+    "two_wheeler": {
+      "gt": 0,
+      "gt_foreground_pixels": 0,
+      "reference_foreground_pixels": 0,
+      "candidate_foreground_pixels": 0,
+      "reference_associated_gt": 0,
+      "candidate_associated_gt": 0,
+      "unique_candidate_gt": 0,
+      "unique_reference_gt": 0,
+      "candidate_gt_with_valid_disparity": 0,
+      "near_gt": 0,
+      "near_gt_with_valid_disparity": 0,
+      "right_fov_gt_pixels": 0,
+      "right_unobservable_gt_pixels": 0,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 0,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 0
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 0,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 0
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        }
+      }
+    }
+  },
+  "comparison_vs_ref": {
+    "vehicle": {
+      "gt": 336,
+      "gt_foreground_pixels": 1406446,
+      "reference_foreground_pixels": 635250,
+      "candidate_foreground_pixels": 1236103,
+      "reference_associated_gt": 25,
+      "candidate_associated_gt": 205,
+      "unique_candidate_gt": 199,
+      "unique_reference_gt": 25,
+      "candidate_gt_with_valid_disparity": 185,
+      "near_gt": 41,
+      "near_gt_with_valid_disparity": 38,
+      "right_fov_gt_pixels": 634826,
+      "right_unobservable_gt_pixels": 13618,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 648444,
+          "both": 259806,
+          "reference_only": 8387,
+          "candidate_only": 343821,
+          "neither": 36430
+        },
+        "reference": {
+          "pixels": 268193,
+          "epe": 3.896387329413346,
+          "d1": 0.30375513156570083,
+          "p95_abs_error": 14.968620300292969,
+          "coverage": 0.4135946974603821
+        },
+        "candidate": {
+          "pixels": 603627,
+          "epe": 1.9233874904861301,
+          "d1": 0.08269179476729835,
+          "p95_abs_error": 4.869685649871826,
+          "coverage": 0.9308853193182449
+        },
+        "common_reference": {
+          "pixels": 259806,
+          "epe": 3.5185171447934445,
+          "d1": 0.29530495831505044,
+          "p95_abs_error": 12.573871612548828,
+          "coverage": 0.4006606584377371
+        },
+        "common_candidate": {
+          "pixels": 259806,
+          "epe": 2.6213244097477455,
+          "d1": 0.12773377058266552,
+          "p95_abs_error": 5.666539192199707,
+          "coverage": 0.4006606584377371
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 292077,
+          "both": 232854,
+          "reference_only": 7511,
+          "candidate_only": 46101,
+          "neither": 5611
+        },
+        "reference": {
+          "pixels": 240365,
+          "epe": 3.751855113712484,
+          "d1": 0.30709961932893726,
+          "p95_abs_error": 11.674620628356934,
+          "coverage": 0.8229507972212807
+        },
+        "candidate": {
+          "pixels": 278955,
+          "epe": 2.879788444461471,
+          "d1": 0.15248337545482246,
+          "p95_abs_error": 8.128307342529297,
+          "coverage": 0.9550734908945244
+        },
+        "common_reference": {
+          "pixels": 232854,
+          "epe": 3.339190224432233,
+          "d1": 0.2982942101059033,
+          "p95_abs_error": 10.046613693237305,
+          "coverage": 0.7972349757084605
+        },
+        "common_candidate": {
+          "pixels": 232854,
+          "epe": 2.7286836846503233,
+          "d1": 0.14058594655878792,
+          "p95_abs_error": 6.05525016784668,
+          "coverage": 0.7972349757084605
+        }
+      }
+    },
+    "person": {
+      "gt": 29,
+      "gt_foreground_pixels": 16603,
+      "reference_foreground_pixels": 0,
+      "candidate_foreground_pixels": 11425,
+      "reference_associated_gt": 0,
+      "candidate_associated_gt": 14,
+      "unique_candidate_gt": 14,
+      "unique_reference_gt": 0,
+      "candidate_gt_with_valid_disparity": 9,
+      "near_gt": 2,
+      "near_gt_with_valid_disparity": 0,
+      "right_fov_gt_pixels": 3123,
+      "right_unobservable_gt_pixels": 0,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 3123,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 2064,
+          "neither": 1059
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "candidate": {
+          "pixels": 2064,
+          "epe": 1.2378124941227049,
+          "d1": 0.00048449612403100775,
+          "p95_abs_error": 1.975574254989624,
+          "coverage": 0.6609029779058597
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 3,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 3
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": 0.0
+        }
+      }
+    },
+    "two_wheeler": {
+      "gt": 0,
+      "gt_foreground_pixels": 0,
+      "reference_foreground_pixels": 0,
+      "candidate_foreground_pixels": 0,
+      "reference_associated_gt": 0,
+      "candidate_associated_gt": 0,
+      "unique_candidate_gt": 0,
+      "unique_reference_gt": 0,
+      "candidate_gt_with_valid_disparity": 0,
+      "near_gt": 0,
+      "near_gt_with_valid_disparity": 0,
+      "right_fov_gt_pixels": 0,
+      "right_unobservable_gt_pixels": 0,
+      "all_depth": {
+        "partition": {
+          "gt_pixels": 0,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 0
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        }
+      },
+      "near": {
+        "partition": {
+          "gt_pixels": 0,
+          "both": 0,
+          "reference_only": 0,
+          "candidate_only": 0,
+          "neither": 0
+        },
+        "reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_reference": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        },
+        "common_candidate": {
+          "pixels": 0,
+          "epe": null,
+          "d1": null,
+          "p95_abs_error": null,
+          "coverage": null
+        }
+      }
+    }
+  },
+  "search_support": {
+    "vehicle": {
+      "near_gt_pixels": 292077,
+      "near_right_fov_pixels": 281833,
+      "near_unobservable_pixels": 10244,
+      "near_output_pixels": 278955,
+      "near_missing_observable_pixels": 11034,
+      "near_any_proposal_supported_pixels": 281647,
+      "near_selected_supported_pixels": 281644,
+      "near_bad_pixels": 42536,
+      "near_bad_selected_supported": 34310,
+      "near_bad_outside_selected_support": 8226
+    },
+    "person": {
+      "near_gt_pixels": 3,
+      "near_right_fov_pixels": 3,
+      "near_unobservable_pixels": 0,
+      "near_output_pixels": 0,
+      "near_missing_observable_pixels": 3,
+      "near_any_proposal_supported_pixels": 2,
+      "near_selected_supported_pixels": 2,
+      "near_bad_pixels": 0,
+      "near_bad_selected_supported": 0,
+      "near_bad_outside_selected_support": 0
+    }
+  },
+  "tests": {
+    "local": 308,
+    "server": 308,
+    "warnings": "one upstream TypedStorage deprecation each"
+  },
+  "gates": {
+    "RB0": true,
+    "RB1_capacity": true,
+    "near_vehicle_absolute_suggested_thresholds": false,
+    "person_noninferiority": false,
+    "formal_data_independence": false,
+    "same_condition_speed_gain": "unverified",
+    "queued_120s_acceptance": "not_run",
+    "RB2": "not_entered",
+    "export": "not_started",
+    "board": "not_started"
+  },
+  "evidence": {
+    "rb0-001/zero-step-parity.json": "675c44d5b3375f40d965d549c5286c7072b7e56dd3898312e5e5f0f534240a6f",
+    "data-002/manifest.json": "499deae0b2aaab79db55c79f3472952e8e7e6f2e3fd9d05176f5b1d4c12fff33",
+    "rb1-train-001/training-result.json": "a7111d7b26b5d2dd4447c3cc5c8f287937e801728fafcfda3887d15fa1704dbb",
+    "rb1-train-001/endpoint-2000.pt": "813be61c83126b176ba1dc1b155be4d5c10460cc9b02a58fde89ec812048dc9f",
+    "internal-032/internal-selection.json": "a38d4b8574b8aeb415dc994707bc16d8e9fa24dc15d1c475e1a24fbd76bdd719",
+    "rb1-040/rb1-run.json": "f79c2ef747bd88bc870c93237a9afc5e9c0bb6f962c6f31bf33b723be83a445c",
+    "rb1-vs-ref/rb1-quality.json": "65940ee5b98e32ec34e0a82ba6069092a7856af5ce687137516239b13c2064b2",
+    "rb1-vs-a/rb1-quality.json": "55396c400bab7f523535245d7d3a0ea5a71f05466f6ceeb695fac75378dd8097",
+    "rb1-vs-ref/search-support-audit.json": "b82b1ca579894f66ed9e8283b6393145442107c8d2311072bbc8aae7a3f23161",
+    "legacy23-audit.json": "e7e6a978c73a7740b907f706d9cab75aa486d5f1e65079627b9a4778876672b5",
+    "isolation/a-local-before.json": "c17c27eb21c4378a05a797679e8897fa46506777f9c9a4194cafcf41a5fe85a7",
+    "isolation/a-local-after.json": "22db1bf4561faf1da3c105bdc87e419f21aaac9e6782521492570da8c38ab43b",
+    "isolation/a-server-before.json": "628dc80379546ff9e45809f7a19d9649982055b39c977cbdfc929885de8e61ca",
+    "isolation/a-server-after.json": "1f6b2c3f0a47810c589c78a2d5e2da8ee72b4976087c3ddc42cb40f2ecf35116",
+    "environment/pytest-local-final.txt": "da45c1feaf25438519a65a043fefb7470e86ca0978406402bc118509a9fdc16a",
+    "environment/pytest-final.txt": "114e85448c67fc9e4ff168487c17c58ce367101c53c69f9592ece8eb2c683a16",
+    "runtime-provenance.json": "d14004c9c55e0bb053adc4db53a9a01f87979982912cc71cdfa783d5cf176af4"
+  }
+}

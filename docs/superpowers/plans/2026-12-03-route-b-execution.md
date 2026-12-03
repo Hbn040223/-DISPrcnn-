@@ -17,10 +17,12 @@
 
 ## Tasks
 
-- [ ] Preserve A: record HEAD, status and SHA256 of tracked files and all A outputs locally and on server into B's snapshot directory. Recheck after runs.
-- [ ] RB0: test official versus split graph on actual pinned model; assert tensor/instance/mask parity, right backbone-only execution, immutable parameters/BN. Implement `shared_encoder.py` and explicit node manifest. Run fixed88 historical frontend cohort once, with synthetic blank/edge stress inputs separately.
-- [ ] Data preflight: inventory real stereo images/disparity/foreground labels; freeze training list and exclusions by image identity/hash and available drive provenance. If trusted object labels are insufficient, use verified SceneFlow dense stereo as the plan permits for generic stereo adaptation, retain its separate task identity and do not claim three-class validation.
-- [ ] RB1: test trainable stereo neck gradients, frozen detection graph/BN, skip-empty step. Implement `stereo_neck.py`, `route_b.py`, training and evaluation scripts. Fixed endpoint 2000 effective updates; AdamW lr1e-4 weight_decay1e-4, gradclip10, 100-update warmup, effective4 RoIs, seed17/shuffle. Save last endpoint only as chosen candidate; no historical metric selection and no automatic extension.
-- [ ] Validate selected candidate once on frozen historical40 using the same saved A reference, compare coverage/common pixels and retain all GT denominators. Check detection state/output unchanged after training. Run full pytest; audit A snapshots unchanged; commit code/report and retain raw artifacts in B.
+- [x] Preserve A: record HEAD, status and SHA256 of tracked files and all A outputs locally and on server into B's snapshot directory. Recheck after runs.
+- [x] RB0: test official versus split graph on actual pinned model; assert tensor/instance/mask parity, right backbone-only execution, immutable parameters/BN. Implement `shared_encoder.py` and explicit node manifest. Run fixed88 historical frontend cohort once, with synthetic blank/edge stress inputs separately.
+- [x] Data preflight: inventory real stereo images/disparity/foreground labels; freeze training list and exclusions by image identity/hash and available drive provenance. If trusted object labels are insufficient, use verified SceneFlow dense stereo as the plan permits for generic stereo adaptation, retain its separate task identity and do not claim three-class validation.
+- [x] RB1: test trainable stereo neck gradients, frozen detection graph/BN, skip-empty step. Implement `stereo_neck.py`, `route_b.py`, training and evaluation scripts. Fixed endpoint 2000 effective updates; AdamW lr1e-4 weight_decay1e-4, gradclip10, 100-update warmup, effective4 RoIs, seed17/shuffle. Save last endpoint only as chosen candidate; no historical metric selection and no automatic extension.
+- [x] Validate selected candidate once on frozen historical40 using the same saved A reference, compare coverage/common pixels and retain all GT denominators. Check detection state/output unchanged after training. Run full pytest; audit A snapshots unchanged; commit code/report and retain raw artifacts in B.
 
 Existing approved design supplies the implementation method; no new design approval is required for this execution breakdown. Stop and report actual failing gates rather than calling an untrained or unlabeled branch a validated result.
+
+Completed RB0/RB1 at the registered endpoint. Results and failed/unverified acceptance gates: ../../foreground-stereo/ROUTE_B_RESULTS_20261203.md. RB2 remains conditional and not entered.

@@ -9,7 +9,7 @@ import subprocess
 def snapshot(root):
     root = Path(root).resolve()
     def git(*args):
-        p = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
+        p = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True, encoding='utf-8')
         return p.stdout.strip() if p.returncode == 0 else ''
     tracked = git('ls-files', '-z').split('\0')
     paths = {root / name for name in tracked if name}

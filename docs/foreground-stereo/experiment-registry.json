@@ -3,7 +3,7 @@
   "project_id": "foreground-stereo-ab-20261202",
   "branch": "experiment/foreground-stereo-route-b-20261203",
   "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
-  "setup_status": "RB0_passed_RB1_fixed_budget_running",
+  "setup_status": "RB0_RB1_mechanism_complete_not_deployment_candidate",
   "execution_authorized": true,
   "model_source_modified": false,
   "runs_started": [
@@ -23,7 +23,21 @@
       "selection": "fixed endpoint",
       "train_frames": 128,
       "internal_selection_frames": 32,
-      "historical_exact_image_exclusion": true
+      "historical_exact_image_exclusion": true,
+      "effective_steps_completed": 2000
+    },
+    {
+      "id": "internal-032",
+      "training": false,
+      "role": "internal_descriptive_no_selection"
+    },
+    {
+      "id": "rb1-040",
+      "frames": 40,
+      "known_instances": 245,
+      "delivered_instances": 245,
+      "training": false,
+      "quality_acceptance": false
     }
   ],
   "full_field_of_view": true,
@@ -138,9 +152,9 @@
     },
     {
       "id": "RB-shared-detection-backbone",
-      "status": "RB0_passed_RB1_running_user_prioritized",
+      "status": "RB0_RB1_complete_not_deployment_candidate",
       "question": "Can stereo adaptation preserve frontend ability and reduce cost relative to A?",
-      "decision": "Explicit research priority; do not infer independent A encoding dominates. Independent B workspace/environment/cache/optimizer/output."
+      "decision": "Frozen detection preserved; fixed2000 endpoint improves vehicle common pixels, person EPE regresses; no RB2 or budget extension."
     },
     {
       "id": "PERF-LOCAL-missing-control",
@@ -163,13 +177,14 @@
   },
   "execution_authorization": "User explicitly prioritized B and required A/B mutual isolation on 2026-12-03.",
   "common_source_added": true,
-  "execution_report": "B_SOURCE_PROVENANCE.md",
-  "execution_result": "RB0_verified_RB1_pending",
+  "execution_report": "ROUTE_B_RESULTS_20261203.md",
+  "execution_result": "vehicle_improves_person_regresses_speed_data_unverified",
   "new_model_route_implemented": true,
   "old_legacy_model_source_modified": false,
   "training_started": true,
   "export_started": false,
   "board_jobs_started": false,
   "protected_a_head": "23d84d4e5b713ad4f554c16dcab693a07c53766d",
-  "remote_root": "/home/huangbining/reproduce/foreground-stereo-route-b-20261203"
+  "remote_root": "/home/huangbining/reproduce/foreground-stereo-route-b-20261203",
+  "output_decision": "decision-b-20261203.json"
 }

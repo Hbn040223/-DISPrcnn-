@@ -9,3 +9,5 @@ The user explicitly prioritized B on 2026-12-03 and required mutual isolation fr
 - Fixed full-native field, top_crop_px=0, fixed56/33-bin geometry; retain near/boundary/uncertain entire visible foreground. Far rejection OFF without calibrated risk.
 - RB0 parity and frozen detector/BN must pass before RB1 updates. RB1 fixed endpoint2000, seed17, AdamW1e-4/wd1e-4, warmup100, clip10, effective4 RoIs; no supervision means no optimizer step. No historical checkpoint selection, automatic extensions or RB2.
 - Tests prove mechanism, not accuracy. Historical unknown-drive data and busy shared GPU timing do not establish generalization or deployment acceptance.
+
+Current status: RB0 and fixed2000-step RB1 are complete. Read docs/foreground-stereo/ROUTE_B_RESULTS_20261203.md and decision-b-20261203.json. Vehicle common-pixel quality improves, person EPE regresses; no deployment acceptance, RB2, export or board. A remains unchanged locally/server. Do not rerun this experiment or extend its budget under another name.
