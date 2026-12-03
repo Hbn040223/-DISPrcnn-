@@ -11,3 +11,5 @@ The user explicitly prioritized B on 2026-12-03 and required mutual isolation fr
 - Tests prove mechanism, not accuracy. Historical unknown-drive data and busy shared GPU timing do not establish generalization or deployment acceptance.
 
 Current status: RB0 and fixed2000-step RB1 are complete. Read docs/foreground-stereo/ROUTE_B_RESULTS_20261203.md and decision-b-20261203.json. Vehicle common-pixel quality improves, person EPE regresses; no deployment acceptance, RB2, export or board. A remains unchanged locally/server. Do not rerun this experiment or extend its budget under another name.
+
+Latest user instruction authorized all feasible followup controls. Those are now complete; read docs/foreground-stereo/FOLLOWUP_RESULTS_20261203.md and decision-followup-20261203.json. P0 includes sealed A control copies and two full-stereo source checkpoints; neither updates A or B1. Two exact-output transfer controls are opt-in via --mask-metadata-batch and --skip-unused-left-transfer; original defaults remain. Do not extend training/reopen rejected probes or claim deployment acceptance from these shared-GPU data. All raw followup outputs are in B namespace.

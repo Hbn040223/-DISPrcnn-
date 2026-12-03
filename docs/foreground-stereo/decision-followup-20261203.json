@@ -1,0 +1,72 @@
+{
+  "status": "all_currently_feasible_followup_controls_complete_no_deployment_acceptance",
+  "endpoint_sha256": "813be61c83126b176ba1dc1b155be4d5c10460cc9b02a58fde89ec812048dc9f",
+  "A_unchanged_locally_and_server": true,
+  "tests": {
+    "local": 318,
+    "server": 318,
+    "warning": "one upstream TypedStorage deprecation each"
+  },
+  "opt_in_implementations": {
+    "mask_metadata_batch": {
+      "array_exact_40": true,
+      "paired_p95_baseline_ms": 1082.8816740307955,
+      "paired_p95_ms": 337.7977913245558,
+      "shared_gpu_only": true
+    },
+    "skip_unused_left_transfer": {
+      "array_exact_40": true,
+      "paired_p95_baseline_ms": 384.6318784169852,
+      "paired_p95_ms": 378.8027432281523,
+      "stable_latency_gain": "not_established"
+    }
+  },
+  "controls": {
+    "p0_same_card": "A/B/FULL all40; A/B sealed arrays exact",
+    "fixed_workload_N": [
+      1,
+      5,
+      18
+    ],
+    "internal_auto_frames": 32,
+    "full_source_control": "SceneFlow-labeled fixed checkpoint; no matched training history claim"
+  },
+  "interpretation": "Full KITTI advantage does not persist for SceneFlow-labeled weights under same recipe; cannot attribute solely to dense/local structure. Current data has verified same-drive exposure.",
+  "remaining_gates": {
+    "RB2": "incomplete frontend supervision/ignore/KD contract and no frozen valid joint protocol",
+    "FP16_TensorRT": "quality/data prerequisites fail; no deployment export performed",
+    "queued_120s": "no idle same-card acceptance and quality prerequisites fail",
+    "board": "quality/data prerequisites fail; no board acceptance performed",
+    "formal_independence": false
+  },
+  "evidence_sha256": {
+    "p0-alternating-040/protocol.json": "5c2b55553887b1e0af6d2ee13dbf596e7b7381819add9684521153ac90ddc3e0",
+    "p0-alternating-040/A/run.json": "d2bc380c651a942b750b6f8f90fae823ee575be649eb9632172803d8bb2e3e19",
+    "p0-alternating-040/B/run.json": "50127c192313fdac100fabc935ac0b980d2ad59039c0f2c650fbed258fbf8059",
+    "p0-alternating-040/FULL/run.json": "37470fce48063831295ac4f8646b2a494d108d3effb9b24e1a673bcdc104a215",
+    "p0-alternating-040/sealed-output-parity.json": "6df6e270442cc5f2849dc6f8ae04dfd26530b5bd4934b5f68aecd7e0190c737e",
+    "p0-alternating-040/module-spans.json": "828db3c48162056ec02ac6c537ae98c78518a032c9efdebbfea60584016864c2",
+    "p0-b-vs-a/rb1-quality.json": "832c9783c374cc4155816103f7a3cc7052c2f61401a65deafddabaf62ecdb853",
+    "p0-full-vs-b/rb1-quality.json": "2207e752a998fc4be6413c24a20df3a2bf1ba3276508932b1cb0f1c21befd8f3",
+    "internal-auto-quality/internal-auto-quality.json": "7bac44e19bb1a1eb851926f836c15b8c87375bb7d2b9cae9e5c3ffe9ee8eb458",
+    "fixed-load-003/fixed-load.json": "18998a28e0145436e0da1e3a670c16b6920d0363bf82ae14c1ec30b9ae78ace7",
+    "perf-mask-metadata-040/exact-parity.json": "5f0cba30ee100900972a922ac4ac0e0dc16c79c1e12bf6d1c2d1cb1365896a5a",
+    "perf-mask-metadata-040/B/run.json": "e3ab0a9bff185bde7420c097d0b51f251b0555c1678d3ad7291f1171ba6034d7",
+    "perf-mask-metadata-040/B_META/run.json": "ae19e2c2c1d9af556ed80a91e61e935845ea263967c1c996301ca252ec3e6eb7",
+    "perf-right-copy-040/exact-parity.json": "3a4f58a7798724fa202ba9ade3c0180ccea9e89eb30c430285c546dd5d9ab2ad",
+    "perf-right-copy-040/B_META/run.json": "bbdf94da7c947b0466699ea993e352420f8a5dee66ed9edf731a393bb059ec98",
+    "perf-right-copy-040/B_META_RIGHT/run.json": "c618c3da2e3a253e0cf105c0682d0fb2a8e2b3d2e040038087da3f4ed47b043b",
+    "full-sf-vs-b/rb1-quality.json": "f957f3cbe56baf48f83160b8a2617868b899bc958d419eed881a7764de7b22bc",
+    "drive-audit/audit.json": "1fe2293e3cbcf69371de512d14be1a5c0776823e6d33c57944709488596b6e8a",
+    "saved-stage-diagnosis/stage-diagnosis.json": "f9392fcb968dced23573b688fdec2e28f6ceb75a6f64a3d2904763a2551ed80c",
+    "full-maxdisp-audit.json": "68abad48c6f982eff7f0ea5b2d82e3fb21b466f6fc1508eea7aa55724b47e0df",
+    "comparison-metadata-erratum.json": "95eed64e1f376881af44643ebb863e52e7f5903b8eb8d035ed5af27de21c7fe2",
+    "followup-assets/source-and-weight-provenance.json": "1521170d1c2d959184735ae8d33685224f880cccc622733530991d931f2ad910",
+    "isolation/a-local-followup-after.json": "22db1bf4561faf1da3c105bdc87e419f21aaac9e6782521492570da8c38ab43b",
+    "isolation/a-server-followup-after.json": "1f6b2c3f0a47810c589c78a2d5e2da8ee72b4976087c3ddc42cb40f2ecf35116",
+    "followup-pytest-local-final.txt": "0491af49281d4d58691ea351018111a914f2084fd1d0a4ea9df3868a54ee9097",
+    "followup-pytest-server-final.txt": "4cc0db4bcef300a5059294b80d95057004006dcfe40eebe360256bbfb2af5116",
+    "followup-package.tar.gz": "d7ba6b29a03df3f3b1ac192340e75de62acab7b6e0e7e5002ad7ae14670e24b4",
+    "followup-final-tail.tar.gz": "dc3a13667854f698b4780d1e32e22003bdf5b9ee57cac0bcb91e1fb271c037e5"
+  }
+}

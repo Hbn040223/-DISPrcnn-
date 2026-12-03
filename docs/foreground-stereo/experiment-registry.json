@@ -3,9 +3,9 @@
   "project_id": "foreground-stereo-ab-20261202",
   "branch": "experiment/foreground-stereo-route-b-20261203",
   "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
-  "setup_status": "RB0_RB1_mechanism_complete_not_deployment_candidate",
+  "setup_status": "RB1_and_available_P0_PERF_followup_complete_not_deployment_candidate",
   "execution_authorized": true,
-  "model_source_modified": false,
+  "model_source_modified": true,
   "runs_started": [
     {
       "id": "rb0-001",
@@ -38,6 +38,48 @@
       "delivered_instances": 245,
       "training": false,
       "quality_acceptance": false
+    },
+    {
+      "id": "p0-alternating-040",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
+    },
+    {
+      "id": "internal-auto-032",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
+    },
+    {
+      "id": "fixed-load-003",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
+    },
+    {
+      "id": "perf-mask-metadata-040",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
+    },
+    {
+      "id": "perf-right-copy-040",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
+    },
+    {
+      "id": "full-sceneflow-040",
+      "training": false,
+      "output_namespace": "foreground-stereo-route-b-20261203",
+      "role": "bounded_descriptive_followup",
+      "deployment_acceptance": false
     }
   ],
   "full_field_of_view": true,
@@ -158,14 +200,15 @@
     },
     {
       "id": "PERF-LOCAL-missing-control",
-      "status": "no_matching_operator_search_started",
+      "status": "two_exact_output_transfer_controls_completed",
       "question": "Only a profile-identified bottleneck and a previously unanswered controlled change.",
-      "decision": "Only two measured dataflow/invariant controls; outputs exact on3 frames; no search/window/grid reduction or backend retraining."
+      "decision": "40-frame array parity; metadata batching improves shared-session P95; second unused-copy removal small/uncertain timing gain; baseline defaults preserved."
     },
     {
       "id": "REF-FULL-same-task-control",
-      "status": "proposed_not_started",
-      "question": "Reuse matching full-frame evidence if available; otherwise define the missing equal-task timing/quality comparison."
+      "status": "KITTI_and_SceneFlow_labeled_controls_completed",
+      "question": "Reuse matching full-frame evidence if available; otherwise define the missing equal-task timing/quality comparison.",
+      "decision": "Same-task full192-disparity reference; weight/domain dependence established, not a matched-training architecture ranking."
     }
   ],
   "deduplication_policy": {
@@ -177,8 +220,8 @@
   },
   "execution_authorization": "User explicitly prioritized B and required A/B mutual isolation on 2026-12-03.",
   "common_source_added": true,
-  "execution_report": "ROUTE_B_RESULTS_20261203.md",
-  "execution_result": "vehicle_improves_person_regresses_speed_data_unverified",
+  "execution_report": "FOLLOWUP_RESULTS_20261203.md",
+  "execution_result": "exact_output_dataflow_gain_verified_quality_data_and_deployment_gates_remain",
   "new_model_route_implemented": true,
   "old_legacy_model_source_modified": false,
   "training_started": true,
@@ -186,5 +229,7 @@
   "board_jobs_started": false,
   "protected_a_head": "23d84d4e5b713ad4f554c16dcab693a07c53766d",
   "remote_root": "/home/huangbining/reproduce/foreground-stereo-route-b-20261203",
-  "output_decision": "decision-b-20261203.json"
+  "output_decision": "decision-followup-20261203.json",
+  "followup_no_training": true,
+  "endpoint_unchanged_sha256": "813be61c83126b176ba1dc1b155be4d5c10460cc9b02a58fde89ec812048dc9f"
 }
