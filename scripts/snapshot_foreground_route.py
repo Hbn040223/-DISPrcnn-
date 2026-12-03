@@ -8,9 +8,13 @@ import subprocess
 
 def snapshot(root):
     root = Path(root).resolve()
-    git = lambda *args: subprocess.check_output(['git', '-C', str(root), *args], text=True).strip()
+    def git(*args):
+        p = subprocess.run(['git', '-C', str(root), *args], capture_output=True, text=True)
+        return p.stdout.strip() if p.returncode == 0 else ''
     tracked = git('ls-files', '-z').split('\0')
     paths = {root / name for name in tracked if name}
+    if not git('rev-parse', '--show-toplevel'):
+        paths.update(p for p in root.rglob('*') if p.is_file() and '.git' not in p.parts)
     output = root / 'outputs/foreground-stereo-ab-20261202'
     if output.exists():
         paths.update(p for p in output.rglob('*') if p.is_file())
