@@ -162,7 +162,8 @@ def main():
         summaries[group] = summary
     report = dict(source=source_manifest(ROOT), route_protocol=json.loads((args.route_dir / "protocol.json").read_text()),
         source_split_sha256=file_sha256(args.split_json), projection="foreground-disparity-v2 common pixel-centre projection for both arms",
-        raw_old_reference_protocol=("legacy range-dedup/Car foreground; unsupported foreground classes remain missing" if args.reference_kind=='legacy' else "saved complete Route A; read-only source; same v2 projection"),
+        raw_old_reference_protocol=("legacy range-dedup/Car foreground; unsupported foreground classes remain missing" if args.reference_kind=='legacy' else "saved foreground-disparity-v2 route; read-only source; same v2 projection"),
+        comparison_paths=dict(reference=str(args.reference_dir),candidate=str(args.route_dir)),
         role="historical_mechanism", right_visibility="geometric FOV only; occlusion not certified",
         false_positives="reference_unknown; label completeness is not certified", confidence_selection="frontend score, not GT pixel error",
         summaries=summaries, frames=frames, final_acceptance=False)

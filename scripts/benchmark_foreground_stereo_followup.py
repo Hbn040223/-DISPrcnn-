@@ -82,7 +82,7 @@ def main():
                 from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
                 arms[name].mask_sampler=sample_candidate_masks
             if name=='B_META_RIGHT':arms[name].stereo_right_only=True
-        elif name=='FULL':arms[name]=DenseControl(OfficialFrontend(a.frontend_weights,device),a.source,a.full_weights,device)
+        elif name in ('FULL','FULL_SF'):arms[name]=DenseControl(OfficialFrontend(a.frontend_weights,device),a.source,a.full_weights,device)
         else:raise ValueError('unknown arm')
         arms[name].frontend=Recorder(arms[name].frontend)
         (out/name).mkdir()

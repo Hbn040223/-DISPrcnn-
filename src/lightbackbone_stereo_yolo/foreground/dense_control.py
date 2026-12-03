@@ -44,7 +44,8 @@ class DenseControl:
             __getattr__=dict.__getitem__
         self.model=LightStereo(Config(MAX_DISP=192,LEFT_ATT=True,AGGREGATION_BLOCKS=[1,2,4],EXPANSE_RATIO=4)).to(device).eval()
         self.weights_hash=file_sha256(weights)
-        if self.weights_hash!='3d768e0344c2b8bfacb8f7f27cc647cd338e5ba93ec66d944a9a73fd63ec9b2a':
+        if self.weights_hash not in ('3d768e0344c2b8bfacb8f7f27cc647cd338e5ba93ec66d944a9a73fd63ec9b2a',
+                                     'e34b6aaa646217d03abcaa4f438dd02404711fe2bcee10eb59a6aff71f2ca02f'):
             raise ValueError('unregistered full LightStereo checkpoint')
         self.model.load_state_dict(torch.load(weights,map_location='cpu',weights_only=True)['model_state'],strict=True)
         self.frontend,self.device=frontend,device
