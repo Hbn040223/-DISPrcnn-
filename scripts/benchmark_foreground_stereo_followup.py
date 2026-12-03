@@ -35,6 +35,7 @@ def main():
     p.add_argument('--arms',default='A,B,FULL')
     p.add_argument('--calibration-zip',type=Path)
     p.add_argument('--profile',action='store_true')
+    p.add_argument('--profile-arm',default='B')
     a=p.parse_args()
     from lightbackbone_stereo_yolo.foreground.b_isolation import checked_b_output
     out=checked_b_output(ROOT,a.output);out.mkdir(parents=True,exist_ok=False)
@@ -75,7 +76,11 @@ def main():
         def __call__(self,frame):self.last=self.frontend(frame);return self.last
     for name in a.arms.split(','):
         if name=='A':arms[name]=RouteA.from_checkpoint(a.reference_weights,a.source,device,frontend=OfficialFrontend(a.frontend_weights,device))
-        elif name=='B':arms[name]=RouteB.from_weights(a.frontend_weights,a.reference_weights,device,a.candidate)
+        elif name in ('B','B_META'):
+            arms[name]=RouteB.from_weights(a.frontend_weights,a.reference_weights,device,a.candidate)
+            if name=='B_META':
+                from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
+                arms[name].mask_sampler=sample_candidate_masks
         elif name=='FULL':arms[name]=DenseControl(OfficialFrontend(a.frontend_weights,device),a.source,a.full_weights,device)
         else:raise ValueError('unknown arm')
         arms[name].frontend=Recorder(arms[name].frontend)
@@ -117,10 +122,10 @@ def main():
             delivered=sum(len(r['instance_ids']) for r in records),local_windows=sum(len(r['trace'].get('window_owner_candidate_indices',[])) for r in records),
             peak_allocated_bytes=max(r['peak_allocated_bytes'] for r in records),rows=records,shared_gpu=True)
         (out/name/'run.json').write_text(json.dumps(summary,indent=2,allow_nan=False)+'\n')
-    if a.profile and 'B' in arms:
-        loads=sorted(results['B'],key=lambda r:len(r['trace']['window_owner_candidate_indices']))
+    if a.profile and a.profile_arm in arms:
+        loads=sorted(results[a.profile_arm],key=lambda r:len(r['trace']['window_owner_candidate_indices']))
         ids=list(dict.fromkeys(loads[i]['frame_id'] for i in (0,len(loads)//2,-1)))
-        route=arms['B'];interval_modules={'stereo_neck':route.encoder.neck,'idisp':route.idisp,'aggregation':route.idisp.aggregation}
+        route=arms[a.profile_arm];interval_modules={'stereo_neck':route.encoder.neck,'idisp':route.idisp,'aggregation':route.idisp.aggregation}
         profile_rows=[]
         for fid in ids:
             item=next(item for item in decoded if item[0]['frame_id']==fid)

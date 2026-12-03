@@ -62,7 +62,7 @@ def main():
             route = json.loads((args.route_dir / (fid + ".json")).read_text())
             frontend = route["trace"]["candidates"]
             with np.load(args.route_dir / (fid + ".npz")) as d:
-                a_geometry = RoiGeometry(torch.from_numpy(d["roi_windows"]), (56, 56))
+                a_geometry = RoiGeometry(torch.from_numpy(d["roi_windows"]), tuple(d['disparity_raw_px'].shape[-2:]))
                 a_raw, a_valid = torch.from_numpy(d["disparity_raw_px"]), torch.from_numpy(d["foreground_valid"])
                 a_ids = d["instance_ids"].tolist()
             if args.reference_kind=='legacy':
@@ -78,7 +78,7 @@ def main():
                 reference=json.loads((args.reference_dir/(fid+'.json')).read_text())['trace']['candidates']
                 with np.load(args.reference_dir/(fid+'.npz')) as d:
                     r_raw,r_valid=torch.from_numpy(d['disparity_raw_px']),torch.from_numpy(d['foreground_valid'])
-                    r_geometry=RoiGeometry(torch.from_numpy(d['roi_windows']),(56,56))
+                    r_geometry=RoiGeometry(torch.from_numpy(d['roi_windows']),tuple(d['disparity_raw_px'].shape[-2:]))
                     r_delivered_ids=d['instance_ids'].tolist()
                 r_ids=reference['model_instance_ids'];r_scores=reference['scores']
                 r_boxes=torch.tensor(reference['boxes_original']).reshape(-1,4)

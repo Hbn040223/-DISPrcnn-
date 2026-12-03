@@ -21,6 +21,7 @@ class LocalForegroundPipeline:
         self.encoder, self.idisp = encoder.eval(), idisp.eval()
         self.normalization, self.weights_hashes, self.device = normalization, weights_hashes, device
         self.frontend, self.last_trace = frontend, {}
+        self.mask_sampler = None  # opt-in exact-output implementation control
 
     @torch.inference_mode()
     def run(self, frame, *, candidates=None, budget_s=.1):
@@ -92,8 +93,9 @@ class LocalForegroundPipeline:
             height, width = frame.image_geometry.original_hw
             fh, fw = features.p2_left.shape[-2:]
             grid = RoiGeometry(torch.tensor([[0., 0., 0., fw * 4., fh * 4.]], device=self.device), (fh, fw))
-            foreground = torch.stack([mask.sample(grid)[0].to(self.device) if mask is not None else
-                                      torch.zeros((fh, fw), dtype=torch.bool, device=self.device) for mask in candidates.masks])
+            foreground = (self.mask_sampler(candidates.masks,grid,device=self.device) if self.mask_sampler else
+                torch.stack([mask.sample(grid)[0].to(self.device) if mask is not None else
+                             torch.zeros((fh, fw), dtype=torch.bool, device=self.device) for mask in candidates.masks]))
             evidence = build_coarse_evidence(features.p2_left, features.p2_right, foreground, (height, width),
                                              frame.rectified_calibration, instance_ids=identities)
             owners, offsets = [], []
@@ -128,8 +130,9 @@ class LocalForegroundPipeline:
             right_spatial = ((xy_right[..., 0] >= 0) & (xy_right[..., 0] < width) & (xy_right[..., 1] >= 0) & (xy_right[..., 1] < height))[:, None]
             prediction = self.idisp(sampled[0], sampled[1], AttentionPyramid(sampled[0], sampled[2], sampled[3]),
                                     crop, spatial, right_spatial_valid=right_spatial)
-            foreground = torch.stack([candidates.masks[owner].sample(geometry.select(k))[0].to(self.device)
-                                      for k, owner in enumerate(owners)])
+            foreground = (self.mask_sampler([candidates.masks[owner] for owner in owners],geometry,device=self.device)
+                if self.mask_sampler else torch.stack([candidates.masks[owner].sample(geometry.select(k))[0].to(self.device)
+                                                       for k, owner in enumerate(owners)]))
             valid = local_matching_validity(prediction.absolute, prediction.valid, foreground, geometry,
                                             (height, width), frame.rectified_calibration)
             support = valid.flatten(1).sum(1)
