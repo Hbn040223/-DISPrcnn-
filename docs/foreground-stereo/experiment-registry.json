@@ -1,54 +1,34 @@
 {
   "schema_version": 1,
   "project_id": "foreground-stereo-ab-20261202",
-  "branch": "experiment/foreground-stereo-ab-20261202",
+  "branch": "experiment/foreground-stereo-route-b-20261203",
   "base_commit": "4c9ae23155b6b683f5bf560db2fe34ee4dc4eb72",
-  "setup_status": "executed_through_RA1_mechanism_stopped_before_deployment",
+  "setup_status": "RB0_passed_RB1_fixed_budget_running",
   "execution_authorized": true,
   "model_source_modified": false,
   "runs_started": [
     {
-      "id": "execute-001",
-      "phases": [
-        "C0-metadata-preflight",
-        "C1-contract-verification"
-      ],
-      "training": false,
-      "image_inference": false
+      "id": "rb0-001",
+      "real_frames": 88,
+      "synthetic_frames": 2,
+      "raw_max_difference": 0,
+      "mask_exact": true,
+      "training": false
     },
     {
-      "id": "execute-server-001",
-      "remote_root": "/home/huangbining/reproduce/foreground-stereo-ab-20261202",
-      "phases": [
-        "C0-40-frame-AA",
-        "COST0-three-official-arms-and-REF"
-      ],
-      "training": false,
-      "image_inference": true,
-      "records": 304,
-      "shared_gpu": true,
-      "deployment_acceptance": false
-    },
-    {
-      "id": "ra1-040",
-      "route_branch": "experiment/foreground-stereo-route-a-20261203",
-      "remote_root": "/home/huangbining/reproduce/foreground-stereo-ab-20261202/route-a",
-      "runtime_commit": "1ed14e0",
-      "evaluation_commit": "9efa972",
-      "frames": 40,
-      "known_instances": 245,
-      "local_windows": 250,
-      "delivered_instances": 244,
-      "instance_failures": 1,
-      "training": false,
-      "export": false,
-      "shared_gpu": true,
-      "final_acceptance": false
+      "id": "rb1-train-001",
+      "runtime_source_commit": "cacc246",
+      "training": true,
+      "effective_step_budget": 2000,
+      "selection": "fixed endpoint",
+      "train_frames": 128,
+      "internal_selection_frames": 32,
+      "historical_exact_image_exclusion": true
     }
   ],
   "full_field_of_view": true,
   "top_crop_px": 0,
-  "output_root": "outputs/foreground-stereo-ab-20261202/",
+  "output_root": "outputs/foreground-stereo-route-b-20261203/",
   "original_reference_weight_sha256": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095",
   "historical_entries": [
     {
@@ -158,9 +138,9 @@
     },
     {
       "id": "RB-shared-detection-backbone",
-      "status": "not_entered_conditions_unmet",
+      "status": "RB0_passed_RB1_running_user_prioritized",
       "question": "Can stereo adaptation preserve frontend ability and reduce cost relative to A?",
-      "decision": "Duplicate left encoding not established as dominant; current A final quality/data/speed gates not passed."
+      "decision": "Explicit research priority; do not infer independent A encoding dominates. Independent B workspace/environment/cache/optimizer/output."
     },
     {
       "id": "PERF-LOCAL-missing-control",
@@ -181,14 +161,15 @@
     "baseline_parity": "reuse prior proof; only fill a documented version/runtime gap",
     "guard_implementation": "documentation_only_no_runtime_launcher_implemented"
   },
-  "execution_authorization": "User explicitly instructed execution of the supplied Markdown plan in this chat.",
+  "execution_authorization": "User explicitly prioritized B and required A/B mutual isolation on 2026-12-03.",
   "common_source_added": true,
-  "execution_report": "EXECUTION.md",
-  "execution_result": "A_frontend_value_verified_but_quality_speed_data_gates_not_passed",
+  "execution_report": "B_SOURCE_PROVENANCE.md",
+  "execution_result": "RB0_verified_RB1_pending",
   "new_model_route_implemented": true,
   "old_legacy_model_source_modified": false,
-  "training_started": false,
+  "training_started": true,
   "export_started": false,
   "board_jobs_started": false,
-  "output_decision": "../../../YOLO26-foreground-stereo-route-a-20261203/docs/foreground-stereo/decision-20261203.json"
+  "protected_a_head": "23d84d4e5b713ad4f554c16dcab693a07c53766d",
+  "remote_root": "/home/huangbining/reproduce/foreground-stereo-route-b-20261203"
 }

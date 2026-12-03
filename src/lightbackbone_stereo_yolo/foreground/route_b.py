@@ -4,7 +4,7 @@ from copy import deepcopy
 import torch
 from torch import nn
 from torch.nn import functional as F
-from .shared_encoder import SharedDetectionEncoder
+from .shared_encoder import SharedDetectionEncoder, state_digest
 from .stereo_neck import StereoNeck
 from .probes import prepare_official_tensor
 from .official_frontend import adapt_official_result
@@ -80,8 +80,11 @@ class RouteB(LocalForegroundPipeline):
         weights = {'official_frontend':frontend.weights_sha256,'stereo_reference':reference_hash}
         if candidate:
             bundle = torch.load(candidate,map_location='cpu',weights_only=True)
-            if bundle['frontend_sha256'] != frontend.weights_sha256:
-                raise ValueError('candidate frontend provenance differs')
+            if (bundle['frontend_sha256'] != frontend.weights_sha256
+                    or bundle['reference_sha256'] != reference_hash
+                    or bundle['effective_steps'] != 2000
+                    or bundle['frozen_detector_hash'] != state_digest(frontend.shared)):
+                raise ValueError('candidate provenance, frozen graph or fixed endpoint differs')
             neck.load_state_dict(bundle['neck'],strict=True)
             idisp.load_state_dict(bundle['idisp'],strict=True)
             weights['route_b_candidate'] = file_sha256(candidate)
