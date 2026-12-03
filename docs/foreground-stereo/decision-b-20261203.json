@@ -245,7 +245,8 @@
     "service_p95_ms": 1062.9973059054464,
     "shared_gpu": true,
     "queued_stream_acceptance": false,
-    "quality_acceptance": false
+    "quality_acceptance": false,
+    "local_windows": 253
   },
   "comparison_vs_a": {
     "vehicle": {
@@ -845,6 +846,17 @@
     "isolation/a-server-after.json": "1f6b2c3f0a47810c589c78a2d5e2da8ee72b4976087c3ddc42cb40f2ecf35116",
     "environment/pytest-local-final.txt": "da45c1feaf25438519a65a043fefb7470e86ca0978406402bc118509a9fdc16a",
     "environment/pytest-final.txt": "114e85448c67fc9e4ff168487c17c58ce367101c53c69f9592ece8eb2c683a16",
-    "runtime-provenance.json": "d14004c9c55e0bb053adc4db53a9a01f87979982912cc71cdfa783d5cf176af4"
+    "runtime-provenance.json": "d14004c9c55e0bb053adc4db53a9a01f87979982912cc71cdfa783d5cf176af4",
+    "candidate-parity-vs-a.json": "854d61b8578b132a213ed139e10e1a49899284a7191350c0b684ad10ea20ca53"
+  },
+  "saved_candidate_parity_vs_a": {
+    "frames": 40,
+    "model_ids_classes_exact": true,
+    "boxes_max_abs": 0.0,
+    "scores_max_abs": 0.0,
+    "source": "read-only saved A/B acquisition JSON",
+    "b_local_windows": 253,
+    "a_local_windows": 250,
+    "all40_over_budget": true
   }
 }
