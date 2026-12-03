@@ -23,6 +23,8 @@ def main():
     parser.add_argument("--candidate", type=Path, required=True)
     parser.add_argument("--calibration-zip", type=Path, required=True)
     parser.add_argument("--frames", help="explicit fixed smoke identities; omitted means the frozen 40 Stereo frames")
+    parser.add_argument('--mask-metadata-batch',action='store_true',help='exact-output metadata transfer optimization; weights/search unchanged')
+    parser.add_argument('--skip-unused-left-transfer',action='store_true',help='reuse cached left backbone without an unused second RGB transfer')
     args = parser.parse_args()
     from lightbackbone_stereo_yolo.foreground.preflight import source_manifest, file_sha256
     from lightbackbone_stereo_yolo.foreground.b_isolation import checked_b_output as checked_output_dir
@@ -59,11 +61,17 @@ def main():
             cal = _rectified_calibration(archive, row["canonical_frame_id"])
             decoded.append((row["canonical_frame_id"], rgb, RectifiedCalibration(cal["bf_px_m"], cal["cx_delta_px"])))
     route = RouteB.from_weights(args.frontend_weights, args.reference_weights, device, args.candidate)
+    route.stereo_right_only=args.skip_unused_left_transfer
+    if args.mask_metadata_batch:
+        from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
+        route.mask_sampler=sample_candidate_masks
     protocol = dict(source=source_manifest(ROOT), argv=sys.argv, shared_gpu=True,
         gpu_before=subprocess.check_output(["nvidia-smi", "--query-gpu=index,utilization.gpu,memory.used,temperature.gpu,power.draw,clocks.sm", "--format=csv,noheader"], text=True),
         frontend_sha256=file_sha256(args.frontend_weights), stereo_reference_sha256=file_sha256(args.reference_weights),
         old_detector_executed=False, old_mask_executed=False, optimizer_created=False,
         shared_detection_backbone=True, right_detection_head=False, candidate_sha256=file_sha256(args.candidate),
+        mask_metadata_batch=args.mask_metadata_batch,
+        skip_unused_left_transfer=args.skip_unused_left_transfer,
         original_input_field=True, top_crop_px=0, precision="fp32", local_grid=56, residual_bins=33,
         far_rejection_enabled=False, boundary="decoded RGB through original-unit foreground disparity copied to CPU",
         queued_stream_acceptance=False, final_quality_acceptance=False, fixed_frames=[x[0] for x in decoded])

@@ -76,11 +76,12 @@ def main():
         def __call__(self,frame):self.last=self.frontend(frame);return self.last
     for name in a.arms.split(','):
         if name=='A':arms[name]=RouteA.from_checkpoint(a.reference_weights,a.source,device,frontend=OfficialFrontend(a.frontend_weights,device))
-        elif name in ('B','B_META'):
+        elif name in ('B','B_META','B_META_RIGHT'):
             arms[name]=RouteB.from_weights(a.frontend_weights,a.reference_weights,device,a.candidate)
-            if name=='B_META':
+            if name in ('B_META','B_META_RIGHT'):
                 from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
                 arms[name].mask_sampler=sample_candidate_masks
+            if name=='B_META_RIGHT':arms[name].stereo_right_only=True
         elif name=='FULL':arms[name]=DenseControl(OfficialFrontend(a.frontend_weights,device),a.source,a.full_weights,device)
         else:raise ValueError('unknown arm')
         arms[name].frontend=Recorder(arms[name].frontend)

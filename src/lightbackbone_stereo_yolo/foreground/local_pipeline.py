@@ -22,6 +22,7 @@ class LocalForegroundPipeline:
         self.normalization, self.weights_hashes, self.device = normalization, weights_hashes, device
         self.frontend, self.last_trace = frontend, {}
         self.mask_sampler = None  # opt-in exact-output implementation control
+        self.stereo_right_only = False
 
     @torch.inference_mode()
     def run(self, frame, *, candidates=None, budget_s=.1):
@@ -81,10 +82,9 @@ class LocalForegroundPipeline:
             if candidates.frame_id != frame.frame_id:
                 raise ValueError("candidate frame identity mismatch")
             start = perf_counter()
-            mean = torch.tensor(self.normalization["mean"])[:, None, None]
-            std = torch.tensor(self.normalization["std"])[:, None, None]
-            inputs = [((image.cpu().float() / 255. - mean) / std)[None].to(self.device)
-                      for image in (frame.left_rgb, frame.right_rgb)]
+            from .rgb_transfer import prepare_stereo_inputs
+            inputs = prepare_stereo_inputs(frame.left_rgb,frame.right_rgb,self.normalization,self.device,
+                                           right_only=self.stereo_right_only)
             features = self.encoder(*inputs)
             trace["stages_ms"]["stereo_preprocess_encoder"] = (perf_counter() - start) * 1000
             if not identities:
