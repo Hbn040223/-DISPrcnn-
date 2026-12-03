@@ -27,7 +27,7 @@ def main():
     from diagnose_pred_roi import _rectified_calibration
     torch.set_num_threads(2)
     output = checked_output_dir(ROOT, args.output_dir)
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=False)
     payload = json.loads(args.split_json.read_text())
     images = {r["id"]: r for r in payload["images"]}
     by_frame = {}

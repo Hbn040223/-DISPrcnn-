@@ -27,7 +27,7 @@ def main():
     from lightbackbone_stereo_yolo.foreground.preflight import source_manifest, file_sha256
     from lightbackbone_stereo_yolo.foreground.b_isolation import checked_b_output as checked_output_dir
     output = checked_output_dir(ROOT, args.output_dir)
-    output.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=False)
     for variable, directory in (("YOLO_CONFIG_DIR", "ultralytics"), ("MPLCONFIGDIR", "matplotlib"),
                                  ("TORCH_HOME", "torch"), ("HF_HOME", "huggingface")):
         os.environ[variable] = str(output / "cache" / directory)
