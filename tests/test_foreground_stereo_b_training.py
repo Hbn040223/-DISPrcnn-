@@ -28,3 +28,25 @@ def test_empty_supervision_never_steps_or_creates_adam_state():
     assert result['pixels'] == 1
     assert parameter.item() < 3.
     assert optimizer.state[parameter]['step'] == 1
+
+
+def test_actual_local_aggregation_backpropagates_into_b_neck_in_original_pixel_units():
+    from lightbackbone_stereo_yolo.foreground.b_training import predict_rois,roi_truth
+    from lightbackbone_stereo_yolo.local_disparity import RegularizedIDispHead
+    torch.set_num_threads(2);torch.manual_seed(17)
+    neck=StereoNeck()
+    head=RegularizedIDispHead(96,16,cost_backend='bmm')
+    def frozen():
+        return dict(s4=torch.rand(1,64,16,32),s8=torch.rand(1,128,8,16),
+                    s16=torch.rand(1,128,4,8),s32=torch.rand(1,256,2,4))
+    left,right=frozen(),frozen()
+    prediction,geometry=predict_rois(neck,head,left,right,torch.tensor([[32.,8.,100.,56.]]),torch.tensor([10.]),(64,128))
+    truth,valid,support=roi_truth(torch.full((64,128),10.),torch.ones(64,128,dtype=torch.long),
+                                  torch.ones(64,128),[1],geometry)
+    assert torch.equal(truth[valid],torch.full_like(truth[valid],10.))
+    assert support[valid].all()
+    optimizer=torch.optim.AdamW(tuple(neck.parameters())+tuple(head.parameters()),lr=1e-4)
+    update=supervised_update(prediction.absolute,truth,valid,optimizer,tuple(neck.parameters())+tuple(head.parameters()))
+    assert update['pixels']>0
+    assert any(p.grad is not None and p.grad.abs().sum()>0 for p in neck.parameters())
+    assert any(p.grad is not None and p.grad.abs().sum()>0 for p in head.parameters())

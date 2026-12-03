@@ -39,6 +39,9 @@ def test_split_left_retains_all_raw_detection_and_mask_tensors(official):
         assert len(actual) == len(expected)
         for left, right in zip(actual, expected):
             torch.testing.assert_close(left, right, atol=0, rtol=0)
+        backbone_only=split.forward_right(image)
+        for key in features:
+            assert torch.equal(features[key],backbone_only[key]),key
         assert [tuple(x.shape[1:]) for x in features.values()] == [
             (64, image.shape[2] // 4, image.shape[3] // 4),
             (128, image.shape[2] // 8, image.shape[3] // 8),
