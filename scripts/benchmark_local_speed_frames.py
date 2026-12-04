@@ -21,7 +21,7 @@ def main():
     p.add_argument('--device', default='cuda:0')
     p.add_argument('--warmups', type=int, default=4)
     p.add_argument('--rounds', type=int, default=12)
-    p.add_argument('--comparison', choices=('right-trim', 'host-postprocess', 'adaptations'), default='right-trim')
+    p.add_argument('--comparison', choices=('right-trim', 'host-postprocess', 'adaptations', 'mask-grouped'), default='right-trim')
     args = p.parse_args()
     from lightbackbone_stereo_yolo.foreground.speed_frame_probe import checked_output, snapshot, compare_snapshots
     out = checked_output(ROOT, args.output_dir)
@@ -50,14 +50,18 @@ def main():
     routes = {}
     labels = ('baseline', 'right_trim') if args.comparison == 'right-trim' else ('right_trim', 'trim_host')
     if args.comparison=='adaptations': labels=('baseline','control','lite')
+    if args.comparison=='mask-grouped': labels=('mask_baseline','mask_grouped')
     for label in labels:
         route = RouteB.from_weights(assets / 'yolo26n-seg.pt', assets / 'best_r2.pt', device, assets / 'endpoint-2000.pt')
         route.stereo_right_only = True
         route.mask_sampler = sample_candidate_masks
+        if label=='mask_grouped':
+            from lightbackbone_stereo_yolo.foreground.speed_masks import sample_grouped_masks
+            route.mask_sampler=sample_grouped_masks
         if args.comparison=='adaptations' and label!='baseline':
             from lightbackbone_stereo_yolo.foreground.speed_loading import load_adaptation
             load_adaptation(route,ROOT/('outputs/local-speed-20261204/neck-'+label+'-001/checkpoint-006000.pt'))
-        if label == 'trim_host' or args.comparison=='adaptations':
+        if label == 'trim_host' or args.comparison in ('adaptations','mask-grouped'):
             route.frontend = HostPostprocessFrontend(route.frontend)
         if label != 'baseline' or args.comparison=='adaptations':
             route.encoder = TrimmedStereoEncoder(route.frontend, route.encoder.neck).eval()
@@ -125,4 +129,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
