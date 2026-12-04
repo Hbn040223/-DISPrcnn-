@@ -2,7 +2,7 @@
 
 Execution explicitly authorized, 2026-12-04. Work natively in this session. Spec: [approved design](approved-design.md). This is an isolated clone at 0721592; original experiments remain read only. All caches, assets and environments live in outputs/local-speed-20261204.
 
-Current execution: [record](EXECUTION.md). Server authentication and data access resolved. Real B1 RoI banks (18/15/3 windows) and GPU iDisp W1/3/5/10/18 diagnostic completed. Paired real-frame baseline/right-trim measurement underway. Relevant regression: 46 passed, one Windows symlink privilege skip. Full P0, Orin/TRT and training remain unfinished; board access is pending. Do not read this plan as a completion report.
+Current execution: [record](EXECUTION.md), [server results](P0_SERVER_RESULTS.md). Authentication/data resolved. Real B1 RoI banks (18/15/3), GPU iDisp W1/3/5/10/18, paired right-trim and host-postprocess diagnostics completed. Both engineering comparisons preserved exact output in all36 pairs each; stable tail-latency speedup is not established. Relevant regression: 54 passed, one Windows symlink privilege skip. New TRT build manifest integrity helpers tested; no new engine built. Original train manifest verified. Full P0, Orin/TRT and training remain unfinished; board access is pending. Do not read this plan as a completion report.
 
 ## Tasks
 
