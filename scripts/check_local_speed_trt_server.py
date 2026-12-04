@@ -45,16 +45,19 @@ def main():
                 x,crop,valid,right_valid=select_bank(bank,count,device)
                 inputs=dict(left=x[0],right=x[1],p3=x[2],p4=x[3],left_valid=valid,right_valid=right_valid)
                 expected=reference(*x,valid,right_valid)
-                samples=[]
+                samples=[];pytorch_samples=[]
                 for iteration in range(-4,24):
                     torch.cuda.synchronize();start=perf_counter();result=engine(**inputs)
                     cpu=[v.cpu() for v in result];torch.cuda.synchronize();elapsed=(perf_counter()-start)*1000
                     if iteration>=0:samples.append(elapsed)
+                    torch.cuda.synchronize();ptstart=perf_counter();pt=reference(*x,valid,right_valid)
+                    ptcpu=[v.cpu() for v in pt];torch.cuda.synchronize()
+                    if iteration>=0:pytorch_samples.append((perf_counter()-ptstart)*1000)
                 differences=[]
                 for left,right in zip(expected,result):
                     differences.append(dict(dtype=str(right.dtype),shape=list(right.shape),exact=bool(torch.equal(left,right)),
                         max_abs=float((left.float()-right.float()).abs().max())))
-                report['windows'][str(count)]=dict(actual_batch=count,profile_id=0,wall_all_outputs_D2H=stats(samples),samples_ms=samples,differences=differences)
+                report['windows'][str(count)]=dict(actual_batch=count,profile_id=0,wall_all_outputs_D2H=stats(samples),pytorch_same_outputs_D2H=stats(pytorch_samples),samples_ms=samples,pytorch_samples_ms=pytorch_samples,differences=differences)
             # Shapes24/25 are explicit synthetic integrity diagnostics, not real load benchmarks.
             from collections import Counter
             from lightbackbone_stereo_yolo.local_aggregation import AttentionPyramid
@@ -79,3 +82,4 @@ def main():
     runpy.run_path(str(ROOT/'scripts/evaluate_local_speed_trt.py'),run_name='__main__')
 
 if __name__=='__main__':main()
+
