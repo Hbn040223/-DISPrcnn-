@@ -82,6 +82,7 @@ def main():
             def callback(frame):
                 result=route.run(frame,budget_s=.150)
                 windows.append(len(route.last_trace.get('window_owner_candidate_indices',[])))
+                if len(windows)%100==0:print('STREAM-PROGRESS',variant,mode,len(windows),flush=True)
                 if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
                 return result
             records,arrivals,cutoff=run_replay(items,callback,rate_hz=5.)
@@ -97,4 +98,5 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
