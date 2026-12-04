@@ -17,7 +17,7 @@ def main():
     from lightbackbone_stereo_yolo.foreground.speed_loading import load_adaptation
     from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
     from lightbackbone_stereo_yolo.foreground.contracts import StereoFrame,ImageGeometry,RectifiedCalibration
-    from lightbackbone_stereo_yolo.foreground.speed_stream import run_replay
+    from lightbackbone_stereo_yolo.foreground.speed_stream import run_replay,summarize_cohort
     from diagnose_pred_roi import _rectified_calibration
     torch.set_num_threads(2);torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True
     torch.backends.cudnn.allow_tf32=False;torch.backends.cuda.matmul.allow_tf32=False
@@ -84,7 +84,9 @@ def main():
                 windows.append(len(route.last_trace.get('window_owner_candidate_indices',[])))
                 if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
                 return result
-            report=run_replay(items,callback,rate_hz=5.)
+            records,arrivals,cutoff=run_replay(items,callback,rate_hz=5.)
+            report=summarize_cohort(records,arrivals,cutoff)
+            report.update(rows=records,arrivals=arrivals,cutoff_s=cutoff)
             report.update(variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
                 source_frames=[f.frame_id for f in frames] if mode.startswith('mixed') else [frames[0].frame_id],
                 orin_acceptance=False,real_diverse_heavy_acceptance=False,weights=dict(route.weights_hashes))
@@ -95,3 +97,4 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
