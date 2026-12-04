@@ -6,7 +6,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),str(ROOT/'scripts')]
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--variants',default='baseline,control,lite');p.add_argument('--byte-preparation',action='store_true');a=p.parse_args()
     from lightbackbone_stereo_yolo.foreground.speed_frame_probe import checked_output
     out=checked_output(ROOT,a.output);out.mkdir(parents=True,exist_ok=False)
     for k in ('YOLO_CONFIG_DIR','MPLCONFIGDIR','TORCH_HOME','XDG_CACHE_HOME'):os.environ[k]=str(out/'cache'/k)
@@ -67,9 +67,11 @@ def main():
                 torch.cuda.synchronize();timers['input_left_frontend']=(perf_counter()-start)*1000;return value
         try:
             route.frontend=Front()
+            prep_object=route if hasattr(route,'stereo_input_preparer') else transfer
+            prep_name='stereo_input_preparer' if hasattr(route,'stereo_input_preparer') else 'prepare_stereo_inputs'
             for obj,name,label in ((route.encoder,'forward','right_backbone_neck'),(route.idisp,'forward','idisp'),
                 (route,'mask_sampler','mask_coarse_roi'),(pipeline,'build_coarse_evidence','mask_coarse_roi'),
-                (pipeline,'sample_roi_feature','mask_coarse_roi'),(transfer,'prepare_stereo_inputs','right_input_prepare')):
+                (pipeline,'sample_roi_feature','mask_coarse_roi'),(prep_object,prep_name,'right_input_prepare')):
                 wrap(obj,name,label)
             torch.cuda.synchronize();start=perf_counter();result=route.run(frame,budget_s=.150);torch.cuda.synchronize()
             total=(perf_counter()-start)*1000
@@ -79,12 +81,17 @@ def main():
             route.frontend=original_front
             for obj,name,original in reversed(restorations):setattr(obj,name,original)
     reports=[]
-    for variant in ('baseline','control','lite'):
+    variants=a.variants.split(',')
+    if any(v not in ('baseline','control','lite') for v in variants):raise ValueError('unknown variant')
+    for variant in variants:
         route=RouteB.from_weights(assets/'yolo26n-seg.pt',assets/'best_r2.pt',device,assets/'endpoint-2000.pt')
         if variant!='baseline':load_adaptation(route,run/('neck-'+variant+'-001/checkpoint-006000.pt'))
         route.frontend=HostPostprocessFrontend(route.frontend)
         route.encoder=TrimmedStereoEncoder(route.frontend,route.encoder.neck).eval()
         route.stereo_right_only=True;route.mask_sampler=sample_candidate_masks;route.skip_empty_stereo=True
+        if a.byte_preparation:
+            from lightbackbone_stereo_yolo.foreground.speed_transfer import LookupStereoPreparation
+            route.stereo_input_preparer=LookupStereoPreparation(route.normalization,device)
         if variant=='baseline' and len(heavy)<3:
             discovered=[]
             for row in rows:
@@ -107,10 +114,12 @@ def main():
         profile=[dict(frame_id=frame.frame_id,**attribution(route,frame)) for frame in frames]
         (out/(variant+'-attribution.json')).write_text(json.dumps(profile,indent=2)+'\n')
         for mode,sources in modes:
-            windows=[];service_start_gpu=gpu()
+            windows=[];service_start_gpu=gpu();delivered_results=[];sequence=[0]
             items=[sources[i%len(sources)] for i in range(600)]
             def callback(frame):
+                i=sequence[0];sequence[0]+=1
                 result=route.run(frame,budget_s=.150)
+                delivered_results.append(dict(seq=i,result=result,trace=route.last_trace))
                 windows.append(len(route.last_trace.get('window_owner_candidate_indices',[])))
                 if len(windows)%100==0:print('STREAM-PROGRESS',variant,mode,len(windows),flush=True)
                 if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
@@ -118,7 +127,10 @@ def main():
             records,arrivals,cutoff=run_replay(items,callback,rate_hz=5.)
             report=summarize_cohort(records,arrivals,cutoff)
             report.update(rows=records,arrivals=arrivals,cutoff_s=cutoff)
-            report.update(variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
+            from lightbackbone_stereo_yolo.foreground.speed_frame_probe import snapshot
+            torch.save(snapshot(delivered_results),out/(variant+'-'+mode+'-outputs.pt'))
+            del delivered_results
+            report.update(byte_preparation=a.byte_preparation,full_cpu_outputs_retained=True,variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
                 source_frames=[f.frame_id for f in sources],actual_all_at_least18=all(w>=18 for w in windows),actual_all_exactly18=all(w==18 for w in windows),
                 orin_acceptance=False,real_diverse_heavy_acceptance=False,weights=dict(route.weights_hashes))
             (out/(variant+'-'+mode+'.json')).write_text(json.dumps(report,indent=2)+'\n')
@@ -128,6 +140,7 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
 
 
