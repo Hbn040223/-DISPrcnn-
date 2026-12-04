@@ -21,7 +21,7 @@ def main():
     p.add_argument('--device', default='cuda:0')
     p.add_argument('--warmups', type=int, default=4)
     p.add_argument('--rounds', type=int, default=12)
-    p.add_argument('--comparison', choices=('right-trim', 'host-postprocess', 'adaptations', 'mask-grouped', 'backend', 'byte-transfer', 'trt-stream'), default='right-trim')
+    p.add_argument('--comparison', choices=('right-trim', 'host-postprocess', 'adaptations', 'mask-grouped', 'backend', 'byte-transfer', 'trt-stream', 'front-metadata', 'combined-input'), default='right-trim')
     p.add_argument('--trt-root',type=Path)
     p.add_argument('--precision',choices=('fp32','fp16'),default='fp32')
     args = p.parse_args()
@@ -57,6 +57,8 @@ def main():
     if args.comparison=='backend': labels=('pytorch','fp32','fp16')
     if args.comparison=='byte-transfer': labels=('transfer_baseline','byte_lookup')
     if args.comparison=='trt-stream': labels=('default_stream','serial_stream')
+    if args.comparison=='front-metadata': labels=('metadata_baseline','metadata_cpu')
+    if args.comparison=='combined-input': labels=('combined_baseline','combined_input')
     for label in labels:
         route = RouteB.from_weights(assets / 'yolo26n-seg.pt', assets / 'best_r2.pt', device, assets / 'endpoint-2000.pt')
         route.stereo_right_only = True
@@ -67,11 +69,14 @@ def main():
         if args.comparison=='adaptations' and label!='baseline':
             from lightbackbone_stereo_yolo.foreground.speed_loading import load_adaptation
             load_adaptation(route,ROOT/('outputs/local-speed-20261204/neck-'+label+'-001/checkpoint-006000.pt'))
-        if label=='byte_lookup':
+        if label in ('byte_lookup','combined_input'):
             from lightbackbone_stereo_yolo.foreground.speed_transfer import LookupStereoPreparation
             route.stereo_input_preparer=LookupStereoPreparation(route.normalization,device)
-        if label == 'trim_host' or args.comparison in ('adaptations','mask-grouped','backend','byte-transfer','trt-stream'):
+        if label == 'trim_host' or args.comparison in ('adaptations','mask-grouped','backend','byte-transfer','trt-stream','front-metadata','combined-input'):
             route.frontend = HostPostprocessFrontend(route.frontend)
+        if label in ('metadata_cpu','combined_input'):
+            from lightbackbone_stereo_yolo.foreground.speed_front_metadata import MetadataFrontend
+            route.frontend=MetadataFrontend(route.frontend)
         if label != 'baseline' or args.comparison=='adaptations':
             route.encoder = TrimmedStereoEncoder(route.frontend, route.encoder.neck).eval()
         if args.comparison=='backend' and label!='pytorch':
@@ -147,6 +152,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
 
