@@ -8,6 +8,29 @@ from .stereo_neck import StereoNeck
 from ..lightstereo_encoder import PaddingMetadata
 
 
+class HostPostprocessFrontend:
+    """Use the existing exact CPU padded image for postprocess, avoiding D2H.
+
+    Owns its frame cache; frozen detector and predictor are reused read only.
+    The enclosing encoder must reference this frontend, not the source object.
+    """
+    def __init__(self, source):
+        self.device = source.device
+        self.shared = source.shared
+        self.official = source.official
+        self.weights_sha256 = source.weights_sha256
+        self.pending_left = None
+
+    def __call__(self, frame):
+        from .probes import prepare_official_tensor
+        from .official_frontend import adapt_official_result
+        host, geometry = prepare_official_tensor(frame.left_rgb.permute(1, 2, 0).cpu().numpy(), 'native')
+        image = host.to(self.device)
+        raw, self.pending_left = self.shared.forward_left(image)
+        result = self.official.predictor.postprocess(raw, image, [host[0].permute(1, 2, 0).numpy()])[0]
+        return adapt_official_result(result, geometry, frame_id=frame.frame_id, weights_sha256=self.weights_sha256)
+
+
 @torch.no_grad()
 def run_prefix(shared, image):
     current, saved = image, []

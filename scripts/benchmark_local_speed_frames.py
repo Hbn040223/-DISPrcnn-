@@ -21,6 +21,7 @@ def main():
     p.add_argument('--device', default='cuda:0')
     p.add_argument('--warmups', type=int, default=4)
     p.add_argument('--rounds', type=int, default=12)
+    p.add_argument('--comparison', choices=('right-trim', 'host-postprocess'), default='right-trim')
     args = p.parse_args()
     from lightbackbone_stereo_yolo.foreground.speed_frame_probe import checked_output, snapshot, compare_snapshots
     out = checked_output(ROOT, args.output_dir)
@@ -35,7 +36,7 @@ def main():
     from PIL import Image
     from lightbackbone_stereo_yolo.foreground.route_b import RouteB
     from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
-    from lightbackbone_stereo_yolo.foreground.speed_candidates import TrimmedStereoEncoder
+    from lightbackbone_stereo_yolo.foreground.speed_candidates import TrimmedStereoEncoder, HostPostprocessFrontend
     from lightbackbone_stereo_yolo.foreground.speed_stream import stats
     from lightbackbone_stereo_yolo.foreground.contracts import StereoFrame, ImageGeometry, RectifiedCalibration
     from diagnose_pred_roi import _rectified_calibration
@@ -47,11 +48,14 @@ def main():
     device = torch.device(args.device)
     assets = ROOT / 'outputs/local-speed-20261204/assets'
     routes = {}
-    for label in ('baseline', 'right_trim'):
+    labels = ('baseline', 'right_trim') if args.comparison == 'right-trim' else ('right_trim', 'trim_host')
+    for label in labels:
         route = RouteB.from_weights(assets / 'yolo26n-seg.pt', assets / 'best_r2.pt', device, assets / 'endpoint-2000.pt')
         route.stereo_right_only = True
         route.mask_sampler = sample_candidate_masks
-        if label == 'right_trim':
+        if label == 'trim_host':
+            route.frontend = HostPostprocessFrontend(route.frontend)
+        if label != 'baseline':
             route.encoder = TrimmedStereoEncoder(route.frontend, route.encoder.neck).eval()
         routes[label] = route
     frames, source = [], []
@@ -77,7 +81,7 @@ def main():
                         raise RuntimeError(result.frame_failure_reason)
             for index in range(args.rounds):
                 pair = {}
-                order = ('baseline', 'right_trim') if index % 2 == 0 else ('right_trim', 'baseline')
+                order = labels if index % 2 == 0 else labels[::-1]
                 for label in order:
                     route = routes[label]
                     synchronize()
@@ -93,7 +97,7 @@ def main():
                         frame_status=result.frame_status, delivered=len(result.instance_ids), failed=len(result.failed_instance_ids),
                         windows=len(trace.get('window_owner_candidate_indices', [])),
                         stages_ms_async_diagnostic_only=trace.get('stages_ms', {})))
-                comparisons.append(dict(frame_id=frame.frame_id, round=index, **compare_snapshots(pair['baseline'], pair['right_trim'])))
+                comparisons.append(dict(frame_id=frame.frame_id, round=index, **compare_snapshots(pair[labels[0]], pair[labels[1]])))
             print('measured', frame.frame_id, flush=True)
     # Never serialize or compare tensors inside the measured service interval.
     torch.save(saved, out / 'all-output-snapshots.pt')
@@ -105,7 +109,8 @@ def main():
     report = dict(kind='paired-predecoded-CPU-input-to-CPU-output-service-diagnostic',
         includes_image_decode=False, includes_queue=False, precision='PyTorch FP32; TF32 off',
         gpu=torch.cuda.get_device_name(device) if device.type == 'cuda' else None,
-        sources=source, warmups=args.warmups, rounds=args.rounds, weights=routes['baseline'].weights_hashes,
+        sources=source, warmups=args.warmups, rounds=args.rounds, weights=routes[labels[0]].weights_hashes,
+        comparison=args.comparison, variants=labels,
         same_exact_controls=['stereo_right_only', 'sample_candidate_masks'],
         summary=summary, observations=observations, comparisons=comparisons,
         all_pairs_exact=all(c['exact'] for c in comparisons),
