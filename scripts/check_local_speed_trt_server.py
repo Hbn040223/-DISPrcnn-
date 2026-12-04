@@ -83,7 +83,13 @@ def main():
     sys.argv=['evaluate_local_speed_trt.py','--manifest','/home/huangbining/reproduce/foreground-stereo-route-b-20261203/outputs/foreground-stereo-route-b-20261203/data-002/manifest.json',
         '--trt-root',str(out),'--output',str(out/'automatic-quality')]
     runpy.run_path(str(ROOT/'scripts/evaluate_local_speed_trt.py'),run_name='__main__')
+    rows=json.loads(Path('/home/huangbining/reproduce/foreground-stereo-route-b-20261203/outputs/foreground-stereo-route-b-20261203/data-002/manifest.json').read_text())
+    ids=','.join(r['frame_id'] for r in rows if r['role']=='selection')
+    sys.argv=['benchmark_local_speed_frames.py','--dataset','/home/huangbining/datasets/KITTI2015','--calibration-zip','/home/huangbining/datasets/KITTI2015/data_scene_flow_calib.zip',
+        '--comparison','byte-transfer','--frames',ids,'--rounds','12','--output-dir',str(out/'byte-transfer-paired')]
+    runpy.run_path(str(ROOT/'scripts/benchmark_local_speed_frames.py'),run_name='__main__')
 
 if __name__=='__main__':main()
+
 
 
