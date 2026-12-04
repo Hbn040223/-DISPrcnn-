@@ -63,6 +63,24 @@ def main():
             targets[obj['instance_value']]=(prediction,valid,bool(ids))
         return targets,dict(frame_id=frame.frame_id,service_ms=elapsed,windows=len(route.last_trace.get('window_owner_candidate_indices',[])),
             result=snapshot(result),trace=snapshot(route.last_trace))
+    from lightbackbone_stereo_yolo.foreground.speed_attribution import attribute_frame
+    from zipfile import ZipFile
+    from diagnose_pred_roi import _rectified_calibration
+    dataset=Path(rows[0]['paths']['left']).parents[2]
+    with ZipFile(dataset/'data_scene_flow_calib.zip') as archive:
+        cal=_rectified_calibration(archive,'000005_10')
+    rgb=[torch.from_numpy(np.array(Image.open(dataset/'training'/side/'000005_10.png').convert('RGB'))).permute(2,0,1) for side in ('image_2','image_3')]
+    hw=tuple(rgb[0].shape[-2:])
+    heavy=StereoFrame('000005_10',*rgb,RectifiedCalibration(cal['bf_px_m'],cal['cx_delta_px']),perf_counter(),ImageGeometry(hw,hw,(1.,1.),(0.,0.)))
+    def profile_route(current):
+        profiles=[]
+        for frame in (decoded[0][1],heavy):
+            for _ in range(4):
+                result=current.run(frame)
+                if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
+            profiles.append(attribute_frame(current,frame))
+        return profiles
+    (out/'pytorch-attribution.json').write_text(json.dumps(profile_route(route),indent=2)+'\n')
     baseline={};rawbase=[]
     for item in decoded:
         values,raw=acquire(item);baseline[item[0]['frame_id']]=values;rawbase.append(raw)
@@ -77,6 +95,7 @@ def main():
         route.stereo_right_only=True;route.mask_sampler=sample_candidate_masks
         calls=speed_trt.configure(route,a.trt_root/path,(384,1248),path,True,True)
         provenance=dict(arm='trt-'+path,step=0,directory=str(a.trt_root/path))
+        (out/('trt-'+path+'-attribution.json')).write_text(json.dumps(profile_route(route),indent=2)+'\n')
         buffers={};targets=[];raws=[]
         for item in decoded:
             row,frame,label,truth,noc=item;values,raw=acquire(item);raws.append(raw)
@@ -130,4 +149,5 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(checkpoints=reports,complete=True,quality_accepted=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
