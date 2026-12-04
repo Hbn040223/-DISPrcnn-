@@ -144,6 +144,16 @@ def build_engine(directory,name,shapes,precision):
 class Plan:
     def __init__(self, path, output_names):
         import tensorrt as trt
+        import hashlib,json,threading
+        receipt=json.loads(path.with_name(path.stem+'-manifest.json').read_text())
+        if receipt['engine_sha256']!=hashlib.sha256(path.read_bytes()).hexdigest():
+            raise ValueError('engine hash differs')
+        if receipt['source_sha256']!=hashlib.sha256(Path(__file__).read_bytes()).hexdigest():
+            raise ValueError('TRT source differs')
+        if receipt['gpu']!=torch.cuda.get_device_name() or tuple(receipt['compute'])!=torch.cuda.get_device_capability():
+            raise ValueError('engine device differs')
+        self.guard=threading.Lock()
+        self.previous=None
 
         self.logger = trt.Logger(trt.Logger.WARNING)
         self.runtime = trt.Runtime(self.logger)
