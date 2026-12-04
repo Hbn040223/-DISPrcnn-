@@ -88,7 +88,8 @@ class LocalForegroundPipeline:
                 return finish()
             start = perf_counter()
             from .rgb_transfer import prepare_stereo_inputs
-            inputs = prepare_stereo_inputs(frame.left_rgb,frame.right_rgb,self.normalization,self.device,
+            preparer = getattr(self, 'stereo_input_preparer', prepare_stereo_inputs)
+            inputs = preparer(frame.left_rgb,frame.right_rgb,self.normalization,self.device,
                                            right_only=self.stereo_right_only)
             features = self.encoder(*inputs)
             trace["stages_ms"]["stereo_preprocess_encoder"] = (perf_counter() - start) * 1000
