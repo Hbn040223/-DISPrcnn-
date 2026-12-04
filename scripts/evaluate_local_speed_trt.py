@@ -147,7 +147,15 @@ def main():
         reports.append(dict(label=label,regressions=len(losses),missing=missing))
         print('EVALUATED',label,len(losses),flush=True)
     (out/'result.json').write_text(json.dumps(dict(checkpoints=reports,complete=True,quality_accepted=False),indent=2)+'\n')
+    import runpy
+    ids=','.join(r['frame_id'] for r in rows)
+    for precision in ('fp32','fp16'):
+        sys.argv=['benchmark_local_speed_frames.py','--dataset',str(dataset),'--calibration-zip',str(dataset/'data_scene_flow_calib.zip'),
+            '--comparison','trt-stream','--precision',precision,'--trt-root',str(a.trt_root),'--frames',ids,'--rounds','12',
+            '--output-dir',str(out/('serial-stream-'+precision))]
+        runpy.run_path(str(ROOT/'scripts/benchmark_local_speed_frames.py'),run_name='__main__')
 
 if __name__=='__main__':main()
+
 
 
