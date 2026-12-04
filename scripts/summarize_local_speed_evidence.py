@@ -17,7 +17,7 @@ def main():
     p.add_argument('--evidence',type=Path,required=True)
     p.add_argument('--output',type=Path,required=True)
     a=p.parse_args()
-    output=dict(scope='server diagnostics, no board or independent field acceptance',streams=[],paired=[],quality=[],attribution=[],sources=[])
+    output=dict(scope='server diagnostics, no board or independent field acceptance',streams=[],paired=[],quality=[],attribution=[],training=[],checkpoint_matrices=[],microbenchmarks=[],sources=[])
     for f in sorted(a.evidence.rglob('*.json')):
         r=json.loads(f.read_text(encoding='utf-8-sig'))
         if not isinstance(r,dict):
@@ -37,6 +37,17 @@ def main():
         elif 'quality_classification' in r:
             record={k:r.get(k) for k in ('provenance','summary','observed_regressions','missing_support','quality_classification','formal_acceptance')}
             record['path']=f.relative_to(a.evidence).as_posix();output['quality'].append(record)
+        elif 'effective_steps' in r and 'frozen_detector_before' in r:
+            record=dict(path=f.relative_to(a.evidence).as_posix(),result=r)
+            output['training'].append(record)
+        elif 'checkpoints' in r and 'complete' in r:
+            record=dict(path=f.relative_to(a.evidence).as_posix(),result=r)
+            output['checkpoint_matrices'].append(record)
+        elif 'windows' in r and ('input_kind' in r or r.get('kind')=='balanced-head-only'):
+            def compact(window):
+                return {k:v for k,v in window.items() if 'samples' not in k}
+            record=dict(path=f.relative_to(a.evidence).as_posix(),metadata={k:v for k,v in r.items() if k not in ('windows','orders')},windows={k:compact(v) for k,v in r['windows'].items()})
+            output['microbenchmarks'].append(record)
         if record is not None:
             output['sources'].append(dict(path=f.relative_to(a.evidence).as_posix(),sha256=hashlib.sha256(f.read_bytes()).hexdigest()))
     a.output.parent.mkdir(parents=True,exist_ok=True)
