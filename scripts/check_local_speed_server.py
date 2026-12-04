@@ -6,7 +6,7 @@ from zipfile import ZipFile
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),str(ROOT/'scripts')]
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--variants',default='baseline,control,lite');p.add_argument('--byte-preparation',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--variants',default='baseline,control,lite');p.add_argument('--byte-preparation',action='store_true');p.add_argument('--cpu-metadata',action='store_true');a=p.parse_args()
     from lightbackbone_stereo_yolo.foreground.speed_frame_probe import checked_output
     out=checked_output(ROOT,a.output);out.mkdir(parents=True,exist_ok=False)
     for k in ('YOLO_CONFIG_DIR','MPLCONFIGDIR','TORCH_HOME','XDG_CACHE_HOME'):os.environ[k]=str(out/'cache'/k)
@@ -87,6 +87,9 @@ def main():
         route=RouteB.from_weights(assets/'yolo26n-seg.pt',assets/'best_r2.pt',device,assets/'endpoint-2000.pt')
         if variant!='baseline':load_adaptation(route,run/('neck-'+variant+'-001/checkpoint-006000.pt'))
         route.frontend=HostPostprocessFrontend(route.frontend)
+        if a.cpu_metadata:
+            from lightbackbone_stereo_yolo.foreground.speed_front_metadata import MetadataFrontend
+            route.frontend=MetadataFrontend(route.frontend)
         route.encoder=TrimmedStereoEncoder(route.frontend,route.encoder.neck).eval()
         route.stereo_right_only=True;route.mask_sampler=sample_candidate_masks;route.skip_empty_stereo=True
         if a.byte_preparation:
@@ -130,7 +133,7 @@ def main():
             from lightbackbone_stereo_yolo.foreground.speed_frame_probe import snapshot
             torch.save(snapshot(delivered_results),out/(variant+'-'+mode+'-outputs.pt'))
             del delivered_results
-            report.update(byte_preparation=a.byte_preparation,full_cpu_outputs_retained=True,variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
+            report.update(cpu_metadata=a.cpu_metadata,byte_preparation=a.byte_preparation,full_cpu_outputs_retained=True,variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
                 source_frames=[f.frame_id for f in sources],actual_all_at_least18=all(w>=18 for w in windows),actual_all_exactly18=all(w==18 for w in windows),
                 orin_acceptance=False,real_diverse_heavy_acceptance=False,weights=dict(route.weights_hashes))
             (out/(variant+'-'+mode+'.json')).write_text(json.dumps(report,indent=2)+'\n')
@@ -140,6 +143,7 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
 
 
