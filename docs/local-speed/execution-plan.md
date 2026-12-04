@@ -2,7 +2,7 @@
 
 Execution explicitly authorized, 2026-12-04. Work natively in this session. Spec: [approved design](approved-design.md). This is an isolated clone at 0721592; original experiments remain read only. All caches, assets and environments live in outputs/local-speed-20261204.
 
-Current execution: [record](EXECUTION.md), [server results](P0_SERVER_RESULTS.md). Authentication/data resolved. Real B1 RoI banks (18/15/3), GPU iDisp W1/3/5/10/18, paired right-trim and host-postprocess diagnostics completed. Both engineering comparisons preserved exact output in all36 pairs each; stable tail-latency speedup is not established. Relevant regression: 54 passed, one Windows symlink privilege skip. New TRT build manifest integrity helpers tested; no new engine built. Original train manifest verified. Full P0, Orin/TRT and training remain unfinished; board access is pending. Do not read this plan as a completion report.
+Latest scope: user excluded board execution. The executable non-board P0–P5 work is finished; see [results and stage checklist](NONBOARD_RESULTS_20261205.md) and [all21 stream cohorts](results/nonboard-evidence.md). Both Neck arms completed6000 updates, all24 checkpoints evaluated; TRT FP32/FP16 and opt8/opt18/builder3 executed, independent engineering controls and final PT/TRT600-frame combinations completed. Conditional aggregation-width training was not entered, with evidence-based decision recorded. Relevant regressions84 passed/1 skipped. No replacement of B1; no complete quality/speed acceptance claimed. Latest TRT mixed/exact18/diverse-heavy E2E P95=220.558/318.776/323.51ms; all600 frames per cohort delivered. Original files/weights preserved. Board remains excluded, not blocked work to retry.
 
 ## Tasks
 

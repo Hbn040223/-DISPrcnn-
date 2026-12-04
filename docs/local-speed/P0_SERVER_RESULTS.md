@@ -1,5 +1,7 @@
 # P0服务器诊断记录
 
+> Historical P0 snapshot. The user-excluded-board run has now completed its non-board checklist, including TRT, both6000-step arms and all21 stream cohorts. Latest evidence and limits: [NONBOARD_RESULTS_20261205.md](NONBOARD_RESULTS_20261205.md). Statements below saying TRT/training are unfinished describe this earlier snapshot.
+
 2026-12-04；执行位置：`/home/huangbining/reproduce/local-speed-20261204`。本记录是开发诊断，P0整体尚未结束。
 
 服务器为共享RTX6000Ada，PyTorch2.1.2、CUDA11.8、FP32、关闭TF32。部署目标仍为Orin NX；不同硬件/精度的耗时不可替换。输入保留真实原生视野并补边，不删候选或窗口。

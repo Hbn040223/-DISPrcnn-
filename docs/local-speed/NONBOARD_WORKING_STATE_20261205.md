@@ -1,5 +1,7 @@
 # Non-board execution working state — 2026-12-05
 
+> Superseded working note: all queued jobs below have ended. Read [final non-board results](NONBOARD_RESULTS_20261205.md) and its stage checklist; do not relaunch or interpret the old waiting/running notes as current state. Both final PT and TRT combinations completed, no board work performed, no B1 replacement.
+
 User scope: finish all authorized MD work except Orin/board execution. Do not end at launch or call unfinished jobs complete. Native execution only (AGENTS.md); original A/B/sprint code/weights/environments remain read only. No new training budget/grid expansion. Both Neck arms already completed6000 each.
 
 ## Access and paths
