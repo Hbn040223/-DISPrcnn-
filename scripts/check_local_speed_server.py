@@ -85,6 +85,21 @@ def main():
         route.frontend=HostPostprocessFrontend(route.frontend)
         route.encoder=TrimmedStereoEncoder(route.frontend,route.encoder.neck).eval()
         route.stereo_right_only=True;route.mask_sampler=sample_candidate_masks;route.skip_empty_stereo=True
+        if variant=='baseline' and len(heavy)<3:
+            discovered=[]
+            for row in rows:
+                if row['role']!='train':continue
+                rgb=[torch.from_numpy(np.array(Image.open(row['paths'][side]).convert('RGB'))).permute(2,0,1) for side in ('left','right')]
+                hw=tuple(rgb[0].shape[-2:]);cal=row['calibration']
+                frame=StereoFrame(row['frame_id'],*rgb,RectifiedCalibration(cal['fb'],cal['cx_offset']),perf_counter(),ImageGeometry(hw,hw,(1.,1.),(0.,0.)))
+                result=route.run(frame)
+                count=len(route.last_trace.get('window_owner_candidate_indices',[]))
+                discovered.append(dict(frame_id=frame.frame_id,windows=count,frame_status=result.frame_status))
+                if result.frame_status=='complete' and count>=18:heavy.append(frame)
+                if len(heavy)>=3:break
+            (out/'heavy-source-discovery.json').write_text(json.dumps(dict(role='train RGB for timing load only; no GT quality selection',records=discovered,selected=[f.frame_id for f in heavy]),indent=2)+'\n')
+            if len(heavy)>=3:modes.append(('diverse-natural-at-least18',heavy))
+            (out/'frozen-sequences.json').write_text(json.dumps({name:[sources[i%len(sources)].frame_id for i in range(600)] for name,sources in modes},indent=2)+'\n')
         for frame in frames:
             for _ in range(4):
                 result=route.run(frame)
@@ -113,6 +128,7 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
 
 
