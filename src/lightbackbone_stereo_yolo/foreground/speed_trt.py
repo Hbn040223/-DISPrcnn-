@@ -146,6 +146,8 @@ class Plan:
         import tensorrt as trt
         import hashlib,json,threading
         receipt=json.loads(path.with_name(path.stem+'-manifest.json').read_text())
+        if receipt['tensorrt']!=trt.__version__:
+            raise ValueError('engine TensorRT version differs')
         if receipt['engine_sha256']!=hashlib.sha256(path.read_bytes()).hexdigest():
             raise ValueError('engine hash differs')
         if receipt['source_sha256']!=hashlib.sha256(Path(__file__).read_bytes()).hexdigest():
@@ -242,6 +244,11 @@ class TensorRTIDisp(nn.Module):
 
 def configure(route, directory, hw, precision, front, idisp):
     calls = Counter()
+    import json
+    for name in (('left','stereo') if front else ()) + (('idisp',) if idisp else ()):
+        receipt=json.loads((directory/f'{name}-{precision}-manifest.json').read_text())
+        if receipt.get('provenance',{}).get('weights')!=route.weights_hashes:
+            raise ValueError('engine weights differ from this route')
     if front:
         left_engine = Plan(directory / f'left-{precision}.plan', ('predictions', 'prototypes', *FEATURES))
         stereo_engine = Plan(directory / f'stereo-{precision}.plan', tuple(PYRAMID))
