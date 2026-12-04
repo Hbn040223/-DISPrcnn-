@@ -131,7 +131,8 @@ def build_engine(directory,name,shapes,precision):
     if serialized is None:raise RuntimeError('TensorRT build failed')
     target.write_bytes(bytes(serialized))
     (directory/f'{name}-{precision}-timing.cache').write_bytes(bytes(config.get_timing_cache().serialize()))
-    engine=trt.Runtime(logger).deserialize_cuda_engine(bytes(serialized))
+    runtime=trt.Runtime(logger)
+    engine=runtime.deserialize_cuda_engine(bytes(serialized))
     receipt=dict(schema='isolated-server-trt-v1',name=name,precision=precision,opt_batch=BUILD_OPT,
         builder_level=BUILD_LEVEL,onnx_sha256=hashlib.sha256(onnx.read_bytes()).hexdigest(),
         engine_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),tensorrt=trt.__version__,
@@ -140,6 +141,8 @@ def build_engine(directory,name,shapes,precision):
         quality_accepted=False)
     (directory/f'{name}-{precision}-manifest.json').write_text(json.dumps(receipt,indent=2)+'\n')
     (directory/f'{name}-{precision}-layers.json').write_text(engine.create_engine_inspector().get_engine_information(trt.LayerInformationFormat.JSON))
+    del engine
+    del runtime
 
 class Plan:
     def __init__(self, path, output_names):
