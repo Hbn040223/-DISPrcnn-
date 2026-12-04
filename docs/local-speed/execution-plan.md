@@ -2,7 +2,7 @@
 
 Execution explicitly authorized, 2026-12-04. Work natively in this session. Spec: [approved design](approved-design.md). This is an isolated clone at 0721592; original experiments remain read only. All caches, assets and environments live in outputs/local-speed-20261204.
 
-Current execution: [record](EXECUTION.md). Isolation, measurement foundations and CPU candidate mechanism checks implemented; 41 relevant tests passed. Real-data GPU P0, Orin/TRT and training remain unfinished due to dataset/authentication/board access. Do not read this plan as a completion report.
+Current execution: [record](EXECUTION.md). Server authentication and data access resolved. Real B1 RoI banks (18/15/3 windows) and GPU iDisp W1/3/5/10/18 diagnostic completed. Paired real-frame baseline/right-trim measurement underway. Relevant regression: 46 passed, one Windows symlink privilege skip. Full P0, Orin/TRT and training remain unfinished; board access is pending. Do not read this plan as a completion report.
 
 ## Tasks
 
