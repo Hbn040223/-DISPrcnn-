@@ -19,7 +19,9 @@ def main():
     p.add_argument('--rounds',type=int,default=12)
     p.add_argument('--warmups',type=int,default=4)
     p.add_argument('--profile',action='store_true')
-    p.add_argument('--synthetic-diagnostic',action='store_true',required=True)
+    inputs=p.add_mutually_exclusive_group(required=True)
+    inputs.add_argument('--synthetic-diagnostic',action='store_true')
+    inputs.add_argument('--bank',type=Path)
     args=p.parse_args()
     counts=[int(x) for x in args.windows.split(',')]
     if min(counts)<1 or args.rounds<1 or args.warmups<1: p.error('positive counts required')
@@ -50,6 +52,7 @@ def main():
     head=RegularizedIDispHead(96,16,cost_backend='bmm').to(device).eval()
     head.load_state_dict(torch.load(checkpoint,map_location=device,weights_only=True)['idisp'],strict=True)
     head.force_fp32_aggregation=True
+    bank=torch.load(args.bank,map_location='cpu',weights_only=True) if args.bank else None
     def state():
         try: return subprocess.check_output(['nvidia-smi','--query-gpu=index,name,utilization.gpu,memory.used,temperature.gpu,clocks.sm','--format=csv,noheader'],text=True)
         except (OSError,subprocess.CalledProcessError): return None
@@ -59,12 +62,20 @@ def main():
         precision='fp32, TF32 off, force_fp32_aggregation=True',gpu_before=state(),
         quality_acceptance=False,orin_latency_acceptance=False,full_frame_benchmark=False,
         warmups=args.warmups,rounds=args.rounds,windows={})
+    if bank is not None:
+        report.update(input_kind='real RoI bank prefixes; operator diagnostic, not full-frame acceptance',
+            bank_sha256=hashlib.sha256(args.bank.read_bytes()).hexdigest(),bank_provenance=bank['provenance'])
     for count in counts:
-        x=[torch.randn(count,96,h,w,device=device) for h,w in ((56,56),(56,56),(28,28),(14,14))]
-        valid=torch.ones(count,1,56,56,device=device,dtype=torch.bool)
-        unit=torch.ones(count,device=device)
-        crop=CropMetadata(unit,unit,unit*56,unit,unit*56,unit*56,unit*56,fixed_size=56)
-        def forward(): return head(x[0],x[1],AttentionPyramid(x[0],x[2],x[3]),crop,valid,right_spatial_valid=valid)
+        if bank is not None:
+            from lightbackbone_stereo_yolo.foreground.speed_bank import select_bank
+            x,crop,valid,right_valid=select_bank(bank,count,device)
+        else:
+            x=[torch.randn(count,96,h,w,device=device) for h,w in ((56,56),(56,56),(28,28),(14,14))]
+            valid=torch.ones(count,1,56,56,device=device,dtype=torch.bool)
+            right_valid=valid
+            unit=torch.ones(count,device=device)
+            crop=CropMetadata(unit,unit,unit*56,unit,unit*56,unit*56,unit*56,fixed_size=56)
+        def forward(): return head(x[0],x[1],AttentionPyramid(x[0],x[2],x[3]),crop,valid,right_spatial_valid=right_valid)
         wall,gpu=[],[]
         with torch.inference_mode():
             for iteration in range(-args.warmups,args.rounds):
