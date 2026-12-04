@@ -77,9 +77,13 @@ def main():
         reports.append(report);print('TRT-COMPLETE',label,flush=True)
     (out/'result.json').write_text(json.dumps(dict(reports=reports,complete=True,quality_accepted=False),indent=2)+'\n')
     import runpy
+    sys.argv=['benchmark_local_speed_frames.py','--dataset','/home/huangbining/datasets/KITTI2015','--calibration-zip','/home/huangbining/datasets/KITTI2015/data_scene_flow_calib.zip',
+        '--comparison','backend','--trt-root',str(out),'--rounds','24','--output-dir',str(out/'full-frame-paired')]
+    runpy.run_path(str(ROOT/'scripts/benchmark_local_speed_frames.py'),run_name='__main__')
     sys.argv=['evaluate_local_speed_trt.py','--manifest','/home/huangbining/reproduce/foreground-stereo-route-b-20261203/outputs/foreground-stereo-route-b-20261203/data-002/manifest.json',
         '--trt-root',str(out),'--output',str(out/'automatic-quality')]
     runpy.run_path(str(ROOT/'scripts/evaluate_local_speed_trt.py'),run_name='__main__')
 
 if __name__=='__main__':main()
+
 
