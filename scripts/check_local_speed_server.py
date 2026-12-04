@@ -1,0 +1,97 @@
+"""Server component and queued diagnostic; never an Orin acceptance result."""
+import argparse,json,os,sys,subprocess
+from pathlib import Path
+from time import perf_counter
+from zipfile import ZipFile
+ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'src'),str(ROOT/'scripts')]
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
+    from lightbackbone_stereo_yolo.foreground.speed_frame_probe import checked_output
+    out=checked_output(ROOT,a.output);out.mkdir(parents=True,exist_ok=False)
+    for k in ('YOLO_CONFIG_DIR','MPLCONFIGDIR','TORCH_HOME','XDG_CACHE_HOME'):os.environ[k]=str(out/'cache'/k)
+    import torch,numpy as np
+    from PIL import Image
+    from lightbackbone_stereo_yolo.foreground.route_b import RouteB
+    from lightbackbone_stereo_yolo.foreground.speed_candidates import TrimmedStereoEncoder,HostPostprocessFrontend
+    from lightbackbone_stereo_yolo.foreground.speed_loading import load_adaptation
+    from lightbackbone_stereo_yolo.foreground.mask_batch import sample_candidate_masks
+    from lightbackbone_stereo_yolo.foreground.contracts import StereoFrame,ImageGeometry,RectifiedCalibration
+    from lightbackbone_stereo_yolo.foreground.speed_stream import run_replay
+    from diagnose_pred_roi import _rectified_calibration
+    torch.set_num_threads(2);torch.backends.cudnn.benchmark=False;torch.backends.cudnn.deterministic=True
+    torch.backends.cudnn.allow_tf32=False;torch.backends.cuda.matmul.allow_tf32=False
+    run=ROOT/'outputs/local-speed-20261204';assets=run/'assets';device=torch.device('cuda:0')
+    frames=[]
+    dataset=Path('/home/huangbining/datasets/KITTI2015')
+    with ZipFile(dataset/'data_scene_flow_calib.zip') as archive:
+        for fid in ('000005_10','000000_10','000058_10'):
+            rgb=[torch.from_numpy(np.array(Image.open(dataset/'training'/side/(fid+'.png')).convert('RGB'))).permute(2,0,1) for side in ('image_2','image_3')]
+            cal=_rectified_calibration(archive,fid);hw=tuple(rgb[0].shape[-2:])
+            frames.append(StereoFrame(fid,*rgb,RectifiedCalibration(cal['bf_px_m'],cal['cx_delta_px']),perf_counter(),ImageGeometry(hw,hw,(1.,1.),(0.,0.))))
+    def gpu():
+        return subprocess.check_output(['nvidia-smi','--query-gpu=index,name,utilization.gpu,memory.used,clocks.sm','--format=csv,noheader'],text=True)
+    # Mutually exclusive synchronized host intervals, separate from normal timing.
+    def attribution(route,frame):
+        import lightbackbone_stereo_yolo.foreground.local_pipeline as pipeline
+        import lightbackbone_stereo_yolo.foreground.rgb_transfer as transfer
+        timers={};restorations=[]
+        def wrap(obj,name,label):
+            original=getattr(obj,name)
+            def timed(*args,**kwargs):
+                torch.cuda.synchronize();start=perf_counter()
+                value=original(*args,**kwargs)
+                torch.cuda.synchronize();timers[label]=timers.get(label,0)+(perf_counter()-start)*1000
+                return value
+            setattr(obj,name,timed);restorations.append((obj,name,original))
+        original_front=route.frontend
+        class Front:
+            def __getattr__(self,name):return getattr(original_front,name)
+            def __call__(self,*args,**kwargs):
+                torch.cuda.synchronize();start=perf_counter();value=original_front(*args,**kwargs)
+                torch.cuda.synchronize();timers['input_left_frontend']=(perf_counter()-start)*1000;return value
+        try:
+            route.frontend=Front()
+            for obj,name,label in ((route.encoder,'forward','right_backbone_neck'),(route.idisp,'forward','idisp'),
+                (route,'mask_sampler','mask_coarse_roi'),(pipeline,'build_coarse_evidence','mask_coarse_roi'),
+                (pipeline,'sample_roi_feature','mask_coarse_roi'),(transfer,'prepare_stereo_inputs','right_input_prepare')):
+                wrap(obj,name,label)
+            torch.cuda.synchronize();start=perf_counter();result=route.run(frame,budget_s=.150);torch.cuda.synchronize()
+            total=(perf_counter()-start)*1000
+            return dict(service_ms=total,buckets=timers,selection_delivery_unexplained_ms=total-sum(timers.values()),
+                frame_status=result.frame_status,synchronization_instrumentation=True,not_normal_latency=True)
+        finally:
+            route.frontend=original_front
+            for obj,name,original in reversed(restorations):setattr(obj,name,original)
+    reports=[]
+    for variant in ('baseline','control','lite'):
+        route=RouteB.from_weights(assets/'yolo26n-seg.pt',assets/'best_r2.pt',device,assets/'endpoint-2000.pt')
+        if variant!='baseline':load_adaptation(route,run/('neck-'+variant+'-001/checkpoint-006000.pt'))
+        route.frontend=HostPostprocessFrontend(route.frontend)
+        route.encoder=TrimmedStereoEncoder(route.frontend,route.encoder.neck).eval()
+        route.stereo_right_only=True;route.mask_sampler=sample_candidate_masks;route.skip_empty_stereo=True
+        for frame in frames:
+            for _ in range(4):
+                result=route.run(frame)
+                if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
+        profile=[dict(frame_id=frame.frame_id,**attribution(route,frame)) for frame in frames]
+        (out/(variant+'-attribution.json')).write_text(json.dumps(profile,indent=2)+'\n')
+        for mode in ('mixed-three-source-diagnostic','single-heavy-source-steady-diagnostic'):
+            windows=[];service_start_gpu=gpu()
+            items=[frames[i%3] if mode.startswith('mixed') else frames[0] for i in range(600)]
+            def callback(frame):
+                result=route.run(frame,budget_s=.150)
+                windows.append(len(route.last_trace.get('window_owner_candidate_indices',[])))
+                if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
+                return result
+            report=run_replay(items,callback,rate_hz=5.)
+            report.update(variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
+                source_frames=[f.frame_id for f in frames] if mode.startswith('mixed') else [frames[0].frame_id],
+                orin_acceptance=False,real_diverse_heavy_acceptance=False,weights=dict(route.weights_hashes))
+            (out/(variant+'-'+mode+'.json')).write_text(json.dumps(report,indent=2)+'\n')
+            reports.append(dict(variant=variant,mode=mode,report_file=variant+'-'+mode+'.json'))
+            print('STREAM-DONE',variant,mode,flush=True)
+        del route;torch.cuda.empty_cache()
+    (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
+
+if __name__=='__main__':main()
