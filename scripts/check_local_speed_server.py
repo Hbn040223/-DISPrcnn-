@@ -29,6 +29,21 @@ def main():
             rgb=[torch.from_numpy(np.array(Image.open(dataset/'training'/side/(fid+'.png')).convert('RGB'))).permute(2,0,1) for side in ('image_2','image_3')]
             cal=_rectified_calibration(archive,fid);hw=tuple(rgb[0].shape[-2:])
             frames.append(StereoFrame(fid,*rgb,RectifiedCalibration(cal['bf_px_m'],cal['cx_delta_px']),perf_counter(),ImageGeometry(hw,hw,(1.,1.),(0.,0.))))
+    rows=json.loads(Path('/home/huangbining/reproduce/foreground-stereo-route-b-20261203/outputs/foreground-stereo-route-b-20261203/data-002/manifest.json').read_text())
+    mixed=[]
+    with ZipFile(dataset/'data_scene_flow_calib.zip') as archive:
+        for row in rows:
+            if row['role']!='selection':continue
+            fid=row['frame_id']
+            rgb=[torch.from_numpy(np.array(Image.open(row['paths'][side]).convert('RGB'))).permute(2,0,1) for side in ('left','right')]
+            hw=tuple(rgb[0].shape[-2:]);cal=_rectified_calibration(archive,fid)
+            mixed.append(StereoFrame(fid,*rgb,RectifiedCalibration(cal['bf_px_m'],cal['cx_delta_px']),perf_counter(),ImageGeometry(hw,hw,(1.,1.),(0.,0.))))
+    ledger=torch.load(run/'automatic-evaluation-001/baseline-outputs.pt',map_location='cpu',weights_only=True)
+    heavy_ids={r['frame_id'] for r in ledger if len(r['trace'].get('window_owner_candidate_indices',[]))>=18}
+    heavy=[f for f in mixed if f.frame_id in heavy_ids]
+    modes=[('mixed-internal32',mixed),('single-heavy-source-steady-diagnostic',[frames[0]])]
+    if len(heavy)>=3:modes.append(('diverse-natural-at-least18',heavy))
+    (out/'frozen-sequences.json').write_text(json.dumps({name:[sources[i%len(sources)].frame_id for i in range(600)] for name,sources in modes},indent=2)+'\n')
     def gpu():
         return subprocess.check_output(['nvidia-smi','--query-gpu=index,name,utilization.gpu,memory.used,clocks.sm','--format=csv,noheader'],text=True)
     # Mutually exclusive synchronized host intervals, separate from normal timing.
@@ -76,9 +91,9 @@ def main():
                 if result.frame_status!='complete':raise RuntimeError(result.frame_failure_reason)
         profile=[dict(frame_id=frame.frame_id,**attribution(route,frame)) for frame in frames]
         (out/(variant+'-attribution.json')).write_text(json.dumps(profile,indent=2)+'\n')
-        for mode in ('mixed-three-source-diagnostic','single-heavy-source-steady-diagnostic'):
+        for mode,sources in modes:
             windows=[];service_start_gpu=gpu()
-            items=[frames[i%3] if mode.startswith('mixed') else frames[0] for i in range(600)]
+            items=[sources[i%len(sources)] for i in range(600)]
             def callback(frame):
                 result=route.run(frame,budget_s=.150)
                 windows.append(len(route.last_trace.get('window_owner_candidate_indices',[])))
@@ -89,7 +104,7 @@ def main():
             report=summarize_cohort(records,arrivals,cutoff)
             report.update(rows=records,arrivals=arrivals,cutoff_s=cutoff)
             report.update(variant=variant,mode=mode,actual_window_counts=windows,gpu_before=service_start_gpu,gpu_after=gpu(),
-                source_frames=[f.frame_id for f in frames] if mode.startswith('mixed') else [frames[0].frame_id],
+                source_frames=[f.frame_id for f in sources],actual_all_at_least18=all(w>=18 for w in windows),actual_all_exactly18=all(w==18 for w in windows),
                 orin_acceptance=False,real_diverse_heavy_acceptance=False,weights=dict(route.weights_hashes))
             (out/(variant+'-'+mode+'.json')).write_text(json.dumps(report,indent=2)+'\n')
             reports.append(dict(variant=variant,mode=mode,report_file=variant+'-'+mode+'.json'))
@@ -98,5 +113,6 @@ def main():
     (out/'result.json').write_text(json.dumps(dict(complete=True,reports=reports,orin_acceptance=False),indent=2)+'\n')
 
 if __name__=='__main__':main()
+
 
 
