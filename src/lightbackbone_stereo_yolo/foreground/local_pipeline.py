@@ -81,6 +81,11 @@ class LocalForegroundPipeline:
         try:
             if candidates.frame_id != frame.frame_id:
                 raise ValueError("candidate frame identity mismatch")
+            if not identities and getattr(self, 'skip_empty_stereo', False):
+                if self.frontend is not None and hasattr(self.frontend, 'pending_left'):
+                    self.frontend.pending_left = None
+                trace['empty_stereo_skipped'] = True
+                return finish()
             start = perf_counter()
             from .rgb_transfer import prepare_stereo_inputs
             inputs = prepare_stereo_inputs(frame.left_rgb,frame.right_rgb,self.normalization,self.device,
