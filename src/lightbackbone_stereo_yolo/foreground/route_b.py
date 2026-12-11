@@ -67,7 +67,7 @@ class SharedStereoEncoder(nn.Module):
 
 class RouteB(LocalForegroundPipeline):
     @classmethod
-    def from_weights(cls, frontend_weights, reference_weights, device, candidate=None):
+    def from_weights(cls, frontend_weights, reference_weights, device, candidate=None, *, grid_size=56):
         frontend = SharedFrontend(frontend_weights,device)
         neck = StereoNeck().to(device)
         idisp = RegularizedIDispHead(96,16,cost_backend='bmm').to(device)
@@ -89,4 +89,4 @@ class RouteB(LocalForegroundPipeline):
             idisp.load_state_dict(bundle['idisp'],strict=True)
             weights['route_b_candidate'] = file_sha256(candidate)
         idisp.force_fp32_aggregation = True
-        return cls(SharedStereoEncoder(frontend,neck),idisp,{'mean':(0.,)*3,'std':(1.,)*3},weights,device,frontend)
+        return cls(SharedStereoEncoder(frontend,neck),idisp,{'mean':(0.,)*3,'std':(1.,)*3},weights,device,frontend,grid_size=grid_size)

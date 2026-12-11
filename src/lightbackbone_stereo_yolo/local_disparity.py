@@ -47,7 +47,13 @@ class RoiDisparity:
 IDISP_COST_BACKENDS = ("loop", "bmm")
 
 
+def posterior_entropy(probability: Tensor, *, force_fp32: bool = False) -> Tensor:
+    values = probability.float() if force_fp32 else probability
+    safe = values.clamp_min(torch.finfo(values.dtype).tiny)
+    return -(safe * safe.log()).sum(1)
+
 class RegularizedIDispHead(nn.Module):
+    entropy_fp32 = False
     amp_aggregation = False
     force_fp32_aggregation = False
     skip_fixed_spatial_mask = False
@@ -134,8 +140,7 @@ class RegularizedIDispHead(nn.Module):
                                    device=left.device, dtype=regression_dtype)
             residual = (probability * offsets[None, :, None, None]).sum(1)
             peak = probability.max(1).values
-            safe = probability.clamp_min(torch.finfo(probability.dtype).tiny)
-            entropy = -(safe * safe.log()).sum(1)
+            entropy = posterior_entropy(probability, force_fp32=self.entropy_fp32)
             absolute = restore_absolute_disparity(residual, metadata)
         return RoiDisparity(residual, absolute, has_match, peak, entropy)
 

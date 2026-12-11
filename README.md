@@ -1,5 +1,7 @@
 # Stereo-YOLO26 + LightStereo fixed_56
 
+本分支包含 Route B 的 B00 TensorRT FP32 元数据批量回传版本。[运行说明与 KITTI 对照结果](docs/local-speed/B00_METADATA_20261211.md)
+
 This release contains the trained **fixed_56** instance disparity model. The stereo YOLO26 head emits linked left and right boxes. Shared LightStereo features feed a fixed 56×56 P2 grid per box pair. The local disparity head uses 33 residual bins (Dmax = 16). Left P3 and P4 supply context on 28×28 and 14×14 grids.
 
 ## Detector repair training

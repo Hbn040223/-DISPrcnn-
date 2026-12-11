@@ -1,2 +1,5 @@
 # Preserve the exact bytes and SHA256 of copied historical evidence.
 docs/foreground-stereo/evidence/** -text
+
+# TensorRT engine manifests validate the SHA256 of the runtime source.
+src/lightbackbone_stereo_yolo/foreground/speed_trt.py -text

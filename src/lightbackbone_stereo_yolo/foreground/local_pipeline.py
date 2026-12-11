@@ -17,7 +17,9 @@ from ..roi import sample_roi_feature
 
 
 class LocalForegroundPipeline:
-    def __init__(self, encoder, idisp, normalization, weights_hashes, device, frontend=None):
+    def __init__(self, encoder, idisp, normalization, weights_hashes, device, frontend=None, *, grid_size=56):
+        if grid_size not in (48,56): raise ValueError("supported grids: 48 or 56")
+        self.grid_size = grid_size
         self.encoder, self.idisp = encoder.eval(), idisp.eval()
         self.normalization, self.weights_hashes, self.device = normalization, weights_hashes, device
         self.frontend, self.last_trace = frontend, {}
@@ -43,9 +45,9 @@ class LocalForegroundPipeline:
                     weights["official_frontend"] = self.frontend.weights_sha256
                 return FrameForegroundDisparity(frame_id=frame.frame_id, known_instance_ids=(),
                     processed_instance_ids=(), pending_instance_ids=(), failed_instance_ids=(), instance_ids=(),
-                    source_classes=(), target_groups=(), disparity_raw_px=torch.empty(0, 56, 56),
-                    foreground_valid=torch.empty(0, 56, 56, dtype=torch.bool),
-                    roi_geometry=RoiGeometry(torch.empty(0, 5), (56, 56)), admission_reason={}, instance_status={},
+                    source_classes=(), target_groups=(), disparity_raw_px=torch.empty(0, self.grid_size, self.grid_size),
+                    foreground_valid=torch.empty(0, self.grid_size, self.grid_size, dtype=torch.bool),
+                    roi_geometry=RoiGeometry(torch.empty(0, 5), (self.grid_size, self.grid_size)), admission_reason={}, instance_status={},
                     failure_reasons={}, arrival_time_s=frame.arrival_time_s, finished_time_s=perf_counter(),
                     budget_s=budget_s, protocol_id="route-b-native-fp32-mechanism-v1", weights_hashes=weights,
                     frame_failure_reason=message)
@@ -63,9 +65,9 @@ class LocalForegroundPipeline:
         def finish(error=None):
             if self.device.type == "cuda":
                 torch.cuda.synchronize(self.device)
-            values = [torch.stack(items).cpu() if items else torch.empty((0, 56, 56), dtype=dtype)
+            values = [torch.stack(items).cpu() if items else torch.empty((0, self.grid_size, self.grid_size), dtype=dtype)
                       for items, dtype in ((maps, torch.float32), (masks, torch.bool), (peaks, torch.float32))]
-            geometry = RoiGeometry(torch.stack(geometries).cpu() if geometries else torch.empty((0, 5)), (56, 56))
+            geometry = RoiGeometry(torch.stack(geometries).cpu() if geometries else torch.empty((0, 5)), (self.grid_size, self.grid_size))
             return FrameForegroundDisparity(frame_id=frame.frame_id, known_instance_ids=identities,
                 processed_instance_ids=tuple(i for i in identities if states[i] != "pending"),
                 pending_instance_ids=tuple(i for i in identities if states[i] == "pending"), failed_instance_ids=tuple(errors),
@@ -126,7 +128,7 @@ class LocalForegroundPipeline:
             count = len(owners)
             owner_tensor = torch.tensor(owners, device=self.device)
             crop = make_local_crop(candidates.boxes_original.to(self.device)[owner_tensor],
-                torch.tensor(offsets, device=self.device), (height, width))
+                torch.tensor(offsets, device=self.device), (height, width), grid_size=self.grid_size)
             geometry = crop_geometry(crop)
             sampled = [sample_roi_feature(getattr(features, name).expand(count, -1, -1, -1), origin, crop, stride)[0]
                        for name, origin, stride in (("p2_left", crop.c_l, 4), ("p2_right", crop.c_r, 4),

@@ -12,7 +12,7 @@ from .contracts import RectifiedCalibration
 def build_coarse_evidence(left: Tensor, right: Tensor, foreground_on_features: Tensor,
                           image_hw: tuple[int, int], calibration: RectifiedCalibration, *,
                           instance_ids: tuple[int, ...], feature_stride: int = 4,
-                          points_per_instance: int = 64) -> list[CoarseEvidence]:
+                          points_per_instance: int = 64, row_chunk_size: int = 0) -> list[CoarseEvidence]:
     """No fixed depth interval, centre-only crop, calibrated risk claim or FAR decision.
 
     Foreground masks already refer to feature pixel centres. Quantile samples
@@ -20,6 +20,8 @@ def build_coarse_evidence(left: Tensor, right: Tensor, foreground_on_features: T
     explicit localization failure. One batched metadata transfer follows all
     correlation/selection work. Returned shifts require local-window validation.
     """
+    if type(row_chunk_size) is not int or row_chunk_size < 0:
+        raise ValueError("row_chunk_size must be a nonnegative integer")
     if left.ndim != 4 or left.shape[0] != 1 or left.shape != right.shape:
         raise ValueError("equal single-frame NCHW stereo features required")
     if not 8 <= points_per_instance <= 64 or feature_stride <= 0:
@@ -53,8 +55,16 @@ def build_coarse_evidence(left: Tensor, right: Tensor, foreground_on_features: T
     support = active.gather(1, indices) & unique
     point_y, point_x = indices // width, indices % width
     sampled_left = F.normalize(left[0].float(), dim=0).permute(1, 2, 0).reshape(-1, left.shape[1])[indices]
-    right_rows = F.normalize(right[0].float(), dim=0).permute(1, 0, 2)[point_y]
-    correlation_by_x = torch.einsum("nkc,nkcw->nkw", sampled_left, right_rows)
+    right_map = F.normalize(right[0].float(), dim=0).permute(1, 0, 2)
+    if row_chunk_size:
+        parts = []
+        for start in range(0, count, row_chunk_size):
+            stop = min(start + row_chunk_size, count)
+            parts.append(torch.einsum("nkc,nkcw->nkw", sampled_left[start:stop], right_map[point_y[start:stop]]))
+        correlation_by_x = torch.cat(parts, 0)
+    else:
+        right_rows = right_map[point_y]
+        correlation_by_x = torch.einsum("nkc,nkcw->nkw", sampled_left, right_rows)
     offsets = torch.arange(1 - width, width, device=device)
     right_x = point_x[:, :, None] - offsets[None, None]
     valid = ((right_x >= 0) & (right_x < width)

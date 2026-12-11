@@ -1,0 +1,99 @@
+{
+  "name": "Route B TRT FP32 B00",
+  "input": "KITTI native padded to 384x1248",
+  "grid": 56,
+  "bins": 33,
+  "tf32": false,
+  "builder_optimization_level": 0,
+  "idisp_profile": {
+    "min": 1,
+    "opt": 8,
+    "max": 24
+  },
+  "engines": {
+    "idisp": {
+      "file": "idisp-fp32.plan",
+      "sha256": "67cc537e966fb07a988fcc304b148110602c774a2a6145f41478eb29f0e6425f",
+      "input_shapes": {
+        "left": [
+          96,
+          56,
+          56
+        ],
+        "right": [
+          96,
+          56,
+          56
+        ],
+        "p3": [
+          96,
+          28,
+          28
+        ],
+        "p4": [
+          96,
+          14,
+          14
+        ],
+        "left_valid": [
+          1,
+          56,
+          56
+        ],
+        "right_valid": [
+          1,
+          56,
+          56
+        ]
+      }
+    },
+    "left": {
+      "file": "left-fp32.plan",
+      "sha256": "6f897355eceb32c8d60eea1c71897cda4084df0abc9f41ed251a532b0056880c",
+      "input_shapes": {
+        "image": [
+          3,
+          384,
+          1248
+        ]
+      }
+    },
+    "stereo": {
+      "file": "stereo-fp32.plan",
+      "sha256": "46442ee4843a30bff69b9c3caf5452a124ed6e1b38901158b7acc641cadc086d",
+      "input_shapes": {
+        "right": [
+          3,
+          384,
+          1248
+        ],
+        "s4": [
+          64,
+          96,
+          312
+        ],
+        "s8": [
+          128,
+          48,
+          156
+        ],
+        "s16": [
+          128,
+          24,
+          78
+        ]
+      }
+    }
+  },
+  "weights": {
+    "official_frontend": "361fbfabab285c3237700b6bb91d7ecfa602cd945fffda8dbe1242829b71e73f",
+    "stereo_reference": "dd9990d5435d5da9696437009449bda4713d5d41a196a2d495e7363a3abd8095",
+    "route_b_candidate": "813be61c83126b176ba1dc1b155be4d5c10460cc9b02a58fde89ec812048dc9f"
+  },
+  "tensorrt": "10.3.0",
+  "compute": [
+    8,
+    9
+  ],
+  "gpu": "NVIDIA RTX 6000 Ada Generation"
+}

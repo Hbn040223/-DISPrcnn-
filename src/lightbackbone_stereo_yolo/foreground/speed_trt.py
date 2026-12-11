@@ -46,15 +46,18 @@ class StereoGraph(nn.Module):
         return encoded[:1],encoded[1:],F.avg_pool2d(encoded[:1],2),F.avg_pool2d(encoded[:1],4)
 
 class IDispGraph(nn.Module):
-    def __init__(self, head):
+    def __init__(self, head, grid_size=56, entropy_fp32=False):
         super().__init__()
+        if grid_size not in (48,56): raise ValueError("supported grids: 48 or 56")
+        self.grid_size = grid_size
         self.head = deepcopy(head)
+        if entropy_fp32: self.head.entropy_fp32 = True
         self.head.temperature = FrozenTemperature(head.temperature().detach())
 
     def forward(self, left, right, p3, p4, left_valid, right_valid):
         unit = torch.ones_like(left[:, 0, 0, 0])
-        size = unit * 56
-        crop = CropMetadata(unit, unit, size, unit, size, size, size, fixed_size=56)
+        size = unit * self.grid_size
+        crop = CropMetadata(unit, unit, size, unit, size, size, size, fixed_size=self.grid_size)
         result = self.head(left, right, AttentionPyramid(left, p3, p4), crop, left_valid,
                            right_spatial_valid=right_valid)
         return result.residual, result.valid, result.peak, result.entropy
@@ -70,7 +73,9 @@ class FrozenTemperature(nn.Module):
         return self.value
 
 
-def export_graphs(route, directory, hw):
+def export_graphs(route, directory, hw, *, grid_size=None, entropy_fp32=False):
+    grid_size = grid_size or getattr(route, "grid_size", 56)
+    if grid_size not in (48,56): raise ValueError("supported grids: 48 or 56")
     import onnx
 
     directory.mkdir(exist_ok=True)
@@ -79,11 +84,11 @@ def export_graphs(route, directory, hw):
     device = image.device
     left = LeftGraph(route.frontend.shared)
     stereo = StereoGraph(route.frontend.shared, route.encoder.neck, hw)
-    idisp = IDispGraph(route.idisp)
+    idisp = IDispGraph(route.idisp, grid_size, entropy_fp32)
     with torch.no_grad():
         left_features = left(image)[2:5]
-    local_rois = tuple(torch.randn(2, 96, size, size, device=device) for size in (56, 56, 28, 14))
-    local_valid = tuple(torch.ones(2, 1, 56, 56, dtype=torch.bool, device=device) for _ in range(2))
+    local_rois = tuple(torch.randn(2, 96, size, size, device=device) for size in (grid_size, grid_size, grid_size//2, grid_size//4))
+    local_valid = tuple(torch.ones(2, 1, grid_size, grid_size, dtype=torch.bool, device=device) for _ in range(2))
     specs = (
         ('left', left, (image,), ('image',), ('predictions', 'prototypes', *FEATURES)),
         ('stereo', stereo, (image, *left_features), ('right', *FEATURES[:3]), tuple(PYRAMID)),
@@ -108,7 +113,7 @@ def export_graphs(route, directory, hw):
 BUILD_OPT=8
 BUILD_LEVEL=0
 
-def build_engine(directory,name,shapes,precision):
+def build_engine(directory,name,shapes,precision, *, policy=None):
     import tensorrt as trt
     import hashlib,json
     target=directory/f'{name}-{precision}.plan'
@@ -118,13 +123,14 @@ def build_engine(directory,name,shapes,precision):
     onnx=directory/(name+'.onnx')
     if not parser.parse(onnx.read_bytes()):
         raise RuntimeError('\n'.join(str(parser.get_error(i)) for i in range(parser.num_errors)))
-    config=builder.create_builder_config();config.builder_optimization_level=BUILD_LEVEL
+    from .trt_build_policy import BuildPolicy
+    policy = policy or BuildPolicy(builder_level=BUILD_LEVEL, opt_batch=BUILD_OPT)
+    config=builder.create_builder_config();policy.apply_to(config,trt)
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE,1024*1024*1024)
-    config.clear_flag(trt.BuilderFlag.TF32)
     if precision=='fp16':config.set_flag(trt.BuilderFlag.FP16)
     if name=='idisp':
         profile=builder.create_optimization_profile()
-        for key,shape in shapes.items():profile.set_shape(key,(1,*shape),(BUILD_OPT,*shape),(24,*shape))
+        for key,shape in shapes.items():profile.set_shape(key,(1,*shape),(policy.opt_batch,*shape),(24,*shape))
         config.add_optimization_profile(profile)
     config.set_timing_cache(config.create_timing_cache(b''),False)
     serialized=builder.build_serialized_network(network,config)
@@ -133,8 +139,8 @@ def build_engine(directory,name,shapes,precision):
     (directory/f'{name}-{precision}-timing.cache').write_bytes(bytes(config.get_timing_cache().serialize()))
     runtime=trt.Runtime(logger)
     engine=runtime.deserialize_cuda_engine(bytes(serialized))
-    receipt=dict(schema='isolated-server-trt-v1',name=name,precision=precision,opt_batch=BUILD_OPT,
-        builder_level=BUILD_LEVEL,onnx_sha256=hashlib.sha256(onnx.read_bytes()).hexdigest(),
+    receipt=dict(schema='isolated-server-trt-v1',name=name,precision=precision,opt_batch=policy.opt_batch,
+        builder_level=policy.builder_level,tf32=policy.tf32,build_policy=policy.identity(),onnx_sha256=hashlib.sha256(onnx.read_bytes()).hexdigest(),
         engine_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),tensorrt=trt.__version__,
         gpu=torch.cuda.get_device_name(),compute=torch.cuda.get_device_capability(),
         source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),shapes=shapes,profile_id=0,
@@ -224,15 +230,17 @@ class TensorRTStereo(nn.Module):
 
 
 class TensorRTIDisp(nn.Module):
-    def __init__(self, engine, calls):
+    def __init__(self, engine, calls, grid_size=56):
+        if grid_size not in (48,56): raise ValueError("supported grids: 48 or 56")
+        self.grid_size = grid_size
         super().__init__()
         self.engine, self.calls = engine, calls
 
     def forward(self, left, right, attention, crop, spatial_valid, *, right_spatial_valid):
-        if crop.fixed_size != 56:
-            raise ValueError('TensorRT iDisp requires the fixed 56 grid')
+        if crop.fixed_size != self.grid_size:
+            raise ValueError('TensorRT iDisp grid differs from configured engine')
         if len(left)==0:
-            z=left.new_empty((0,56,56))
+            z=left.new_empty((0,self.grid_size,self.grid_size))
             return RoiDisparity(z,z,z.bool(),z,z)
         inputs = dict(left=left, right=right, p3=attention.p3, p4=attention.p4,
                       left_valid=spatial_valid, right_valid=right_spatial_valid)
@@ -246,6 +254,7 @@ class TensorRTIDisp(nn.Module):
 
 
 def configure(route, directory, hw, precision, front, idisp):
+    grid_size = getattr(route, "grid_size", 56)
     calls = Counter()
     import json
     for name in (('left','stereo') if front else ()) + (('idisp',) if idisp else ()):
@@ -264,7 +273,7 @@ def configure(route, directory, hw, precision, front, idisp):
         route.frontend.shared.forward_left = forward_left
         route.encoder = TensorRTStereo(route.frontend, stereo_engine, hw, calls)
     if idisp:
-        route.idisp = TensorRTIDisp(Plan(directory / f'idisp-{precision}.plan', ('residual', 'valid', 'peak', 'entropy')), calls)
+        route.idisp = TensorRTIDisp(Plan(directory / f'idisp-{precision}.plan', ('residual', 'valid', 'peak', 'entropy')), calls, grid_size=grid_size)
     return calls
 
 
